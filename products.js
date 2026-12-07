@@ -66,7 +66,7 @@ window.menuData = [
       {
         "name": "لاته نوتلا",
         "subtitle": "طعم جذاب شکلات نوتلا اصل",
-        "price": "315،000",
+        "price": "330،000",
         "tags": [
           "محبوب"
         ],
@@ -76,7 +76,7 @@ window.menuData = [
       {
         "name": "لاته نوتلا توت فرنگی",
         "subtitle": "طعم جذاب شکلات نوتلا اصل به همراه سیروپ توت فرنگی",
-        "price": "345،000",
+        "price": "350،000",
         "tags": [
           "طعمی خاص"
         ],
@@ -84,9 +84,19 @@ window.menuData = [
         "image": "images/Latteh.jpg"
       },
       {
-        "name": "لاته دارچین عسل",
-        "subtitle": "ترکیب گرم دارچین و عسل کوهی",
-        "price": "325،000",
+        "name": "لاته دارچین عسل(قهوه روبوستا)",
+        "subtitle": "ترکیب گرم دارچین و عسل کوهی، قهوه روبوستا",
+        "price": "330،000",
+        "tags": [
+          "شیرین و گرم"
+        ],
+        "available": true,
+        "image": "images/Latteh.jpg"
+      },
+            {
+        "name": "(قهوه عربیکا)لاته دارچین عسل",
+        "subtitle": "ترکیب گرم دارچین و عسل کوهی، قهوه روبوستا",
+        "price": "350،000",
         "tags": [
           "شیرین و گرم"
         ],
@@ -178,6 +188,16 @@ window.menuData = [
         "available": true,
         "image": "images/HotChocalate.jpeg",
         "subtitle": "شیر، پودر هات چاکلت فندقی، فندق"
+      },
+            {
+        "name": "هات چاکلت نعنایی",
+        "price": "250،000",
+        "tags": [
+          "طعمی از دل نعنا"
+        ],
+        "available": true,
+        "image": "images/HotChocalate.jpeg",
+        "subtitle": "شیر، پودر هات چاکلت نعنایی"
       },
       {
         "name": "وایت چاکلت",
@@ -317,13 +337,13 @@ window.menuData = [
       },
       {
         "name": "آبجو",
-        "price": "200،000",
+        "price": "300،000",
         "subtitle": "آبجو، یخ، لیمو همراه با ظرف مزه (چیپس، زیتون، بادام زمینی)",
         "tags": [
           "کلاسیک"
         ],
         "available": true,
-        "image": "images/Abjo.jpeg"
+        "image": "images/Abjoo1.jpg"
       },
       {
         "name": "شربت تخم شربتی و خاکشیر",
@@ -332,7 +352,7 @@ window.menuData = [
         "tags": [
           "مخصوص گرما"
         ],
-        "available": true,
+        "available": false,
         "image": "images/SharbatAblimo.jpg"
       },
       {
@@ -342,7 +362,7 @@ window.menuData = [
         "tags": [
           "مخصوص گرما"
         ],
-        "available": true,
+        "available": false,
         "image": "images/SharbatGolMoham.jpg"
       }
     ]
@@ -517,9 +537,15 @@ window.menuData = [
         "name": "چای سیاه",
         "price": "75،000",
         "subtitle": "چای دمی لاهیجان",
-        "tags": [
-          "سنتی"
-        ],
+        "tags": ["سنتی"],
+        "available": true,
+        "image": "images/Tea.jpeg"
+      },
+      {
+        "name": "چای سیاه با باقلوا گردویی",
+        "price": "60،000",
+        "subtitle": "چای دمی لاهیجان",
+        "tags": [],
         "available": true,
         "image": "images/Tea.jpeg"
       },
@@ -527,9 +553,7 @@ window.menuData = [
         "name": "چای هل و دارچین",
         "price": "105،000",
         "subtitle": "چای دمی لاهیجان، دانه هل، چوب دارچین",
-        "tags": [
-          "معطر"
-        ],
+        "tags": ["معطر"],
         "available": true,
         "image": "images/Tea.jpeg"
       },
@@ -565,7 +589,7 @@ window.menuData = [
         "subtitle": "",
         "tags": [],
         "available": true,
-        "image": "images/bgerdu.jpg"
+        "image": "images/BGerdooBadam.jpg"
       },
       {
         "name": "باقلوا پسته ایی",
@@ -573,7 +597,7 @@ window.menuData = [
         "subtitle": "",
         "tags": [],
         "available": true,
-        "image": "images/bpesteh.jpg"
+        "image": "images/BPesteh1.jpg"
       },
       {
         "name": "باقلوا نسکافه نارگیل",
@@ -581,7 +605,7 @@ window.menuData = [
         "subtitle": "",
         "tags": [],
         "available": true,
-        "image": "images/Bnescafe.jpg"
+        "image": "images/BNesNar1.jpg"
       },
       {
         "name": "باقلوا بادامی",
@@ -589,7 +613,7 @@ window.menuData = [
         "subtitle": "",
         "tags": [],
         "available": true,
-        "image": "images/bgerdu.jpg"
+        "image": "images/BGerdooBadam.jpg"
       },
       {
         "name": "هاویج",
@@ -606,19 +630,51 @@ window.menuData = [
     "image": "",
     "products": [
       {
-        "name": "کیک شکلاتی",
-        "price": "180،000",
+        "name": "کیک اکسترا چاکلت",
+        "price": "250،000",
+        "subtitle": "",
+        "tags": ["شکلات تلخ"],
+        "available": true,
+        "image": "images/CakeShokolati.jpeg"
+      },
+      {
+        "name": "کیک سنسباستین",
+        "price": "250،000",
         "subtitle": "",
         "tags": [],
         "available": true,
         "image": "images/CakeShokolati.jpeg"
       },
       {
+        "name": "چیزکیک نیویورکی",
+        "price": "250،000",
+        "subtitle": "",
+        "tags": ["نوستالژی"],
+        "available": true,
+        "image": "images/CakeShokolati.jpeg"
+      },
+      {
+        "name": "کیک نوتلایی",
+        "price": "300،000",
+        "subtitle": "",
+        "tags": ["نوتلا فندقی"],
+        "available": true,
+        "image": "images/NutellaFandogh.jpg"
+      },
+      {
+        "name": "پروتئین بار ورزشی",
+        "price": "270،000",
+        "subtitle": "چهارمغز یا پسته به همراه کنجد و عسل",
+        "tags": ["رژیمی"],
+        "available": true,
+        "image": "images/ProteinBarSport.jpg"
+      },
+      {
         "name": "تیرامیتسو",
         "price": "300،000",
         "subtitle": "",
         "tags": [],
-        "available": true,
+        "available": false,
         "image": "images/Tiramisu.jpg"
       },
       {
@@ -626,15 +682,15 @@ window.menuData = [
         "price": "300،000",
         "subtitle": "",
         "tags": [],
-        "available": true,
+        "available": false,
         "image": "images/Seshir.jpg"
       },
       {
         "name": "کوکی",
-        "price": "120،000",
+        "price": "150،000",
         "subtitle": "انتخابی طعم های سیب و دارچین، پروتئینی، کره بادام زمینی، دابل چاکلت، نوتلا، گردو شکلاتی",
         "tags": [],
-        "available": true,
+        "available": false,
         "image": "images/Cookie.jpg"
       }
     ]
@@ -648,23 +704,23 @@ window.menuData = [
         "price": "180،000",
         "subtitle": "نان تست، پنیر رژیمی، مغز گردو",
         "tags": [],
-        "available": true,
+        "available": false,
         "image": ""
       },
       {
         "name": "تست رژیمی",
-        "price": "280،000",
+        "price": "300،000",
         "subtitle": "نان تست پروتئینی، کره بادام زمینی، موز، پودر دارچین",
         "tags": [],
         "available": true,
-        "image": ""
+        "image": "images/ToastRegimi.jpg"
       },
       {
         "name": "اوتمیل",
         "price": "350،000",
         "subtitle": "جو دوسر صبحانه ای، موز، همراه با شیر یا آب، مغز گردو، مویز، کره بادام زمینی، پودر دارچین",
         "tags": [],
-        "available": true,
+        "available": false,
         "image": ""
       }
     ]
@@ -683,7 +739,7 @@ window.menuData = [
       },
       {
         "name": "لایف رژیمی",
-        "price": "120،000",
+        "price": "150،000",
         "subtitle": "",
         "tags": [],
         "available": true,
@@ -691,7 +747,7 @@ window.menuData = [
       },
       {
         "name": "لایف لیمو",
-        "price": "120،000",
+        "price": "150،000",
         "subtitle": "",
         "tags": [],
         "available": true,
@@ -699,7 +755,7 @@ window.menuData = [
       },
       {
         "name": "لایف بلوبری",
-        "price": "120،000",
+        "price": "150،000",
         "subtitle": "",
         "tags": [],
         "available": true,
@@ -707,7 +763,7 @@ window.menuData = [
       },
       {
         "name": "لایف میکس بری",
-        "price": "120،000",
+        "price": "150،000",
         "subtitle": "",
         "tags": [],
         "available": true,
@@ -715,7 +771,7 @@ window.menuData = [
       },
       {
         "name": "لایف مشکی",
-        "price": "120،000",
+        "price": "150،000",
         "subtitle": "",
         "tags": [],
         "available": true,
