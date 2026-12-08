@@ -3,38 +3,7 @@ window.menuData = [
     "category": "منو زمستانه",
     "icon": "🍹",
     "image": "",
-    "products": [
-      {
-        "name": "اسپرسو ویژه",
-        "subtitle": "80%/20% روبوستا",
-        "prices": [
-          {
-            "label": "تک",
-            "price": "100،000"
-          },
-          {
-            "label": "دبل",
-            "price": "150،000"
-          }
-        ],
-        "price": "100،000",
-        "tags": [
-          "فول کافئین"
-        ],
-        "available": true,
-        "image": "images/EspressoVIP.jpg"
-      },
-      {
-        "name": "شیرپسته داغ",
-        "subtitle": "شیر، پودر پسته و زعفران",
-        "price": "270،000",
-        "tags": [
-          "طعمی خاص"
-        ],
-        "available": true,
-        "image": ""
-      }
-    ]
+    "products": []
   },
   {
     "category": "اسپرسوبار",
