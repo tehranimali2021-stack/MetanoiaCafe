@@ -1,5 +1,11 @@
 window.menuData = [
   {
+    "category": "منو زمستانه",
+    "icon": "🍹",
+    "image": "",
+    "products": []
+  },
+  {
     "category": "اسپرسوبار",
     "icon": "☕",
     "image": "",
@@ -7,7 +13,17 @@ window.menuData = [
       {
         "name": "اسپرسو ویژه",
         "subtitle": "80%/20% روبوستا",
-        "price": "150،000",
+        "prices": [
+          {
+            "label": "تک",
+            "price": "100،000"
+          },
+          {
+            "label": "دبل",
+            "price": "150،000"
+          }
+        ],
+        "price": "100،000",
         "tags": [
           "فول کافئین"
         ],
@@ -800,12 +816,6 @@ window.menuData = [
         "image": "images/Hmeshki.jpg"
       }
     ]
-  },
-  {
-    "category": "منو زمستانه",
-    "icon": "🍹",
-    "image": "",
-    "products": []
   }
 ];
 
