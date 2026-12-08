@@ -23,6 +23,16 @@ window.menuData = [
         ],
         "available": true,
         "image": "images/EspressoVIP.jpg"
+      },
+      {
+        "name": "شیرپسته داغ",
+        "subtitle": "شیر، پودر پسته و زعفران",
+        "price": "270،000",
+        "tags": [
+          "طعمی خاص"
+        ],
+        "available": true,
+        "image": ""
       }
     ]
   },
