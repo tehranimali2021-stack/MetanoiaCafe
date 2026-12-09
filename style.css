@@ -754,3 +754,62 @@ header p { margin: 0; opacity: 0.7; font-size: 0.95rem; font-weight: 300; }
     border-bottom: 1px dashed var(--border);
 }
 .sub-title:first-child { margin-top: 0; }
+
+
+/* ===== قالب‌های چیدمان منو (ساخته‌شده توسط پنل مدیریت) ===== */
+.p-icons { margin-inline-start: 4px; white-space: nowrap; font-weight: 400; }
+.product-tags.inline { position: static; max-width: 100%; margin-top: 3px; }
+.no-sub .product-sub { display: none; }
+.no-tags .product-tags { display: none; }
+.flat .product-card { background: transparent; box-shadow: none; border: 1px solid var(--border); }
+.img-wide .product-thumb-wrap { aspect-ratio: 16 / 10; }
+.img-tall .product-thumb-wrap { aspect-ratio: 3 / 4; }
+.img-round .product-thumb-wrap { border-radius: 50%; aspect-ratio: 1 / 1; }
+.dense .product-card { padding: 6px; gap: 6px; }
+.dense .product-name { font-size: 0.78rem; }
+.dense .product-price { font-size: 0.74rem; }
+
+/* لیست افقی */
+.lay-list { grid-template-columns: 1fr; }
+.lay-list .product-card { flex-direction: row; align-items: stretch; height: auto; }
+.lay-list .product-thumb-wrap { width: 92px; aspect-ratio: 1 / 1; align-self: center; }
+.lay-list.img-wide .product-thumb-wrap { width: 124px; aspect-ratio: 4 / 3; }
+.lay-list.img-tall .product-thumb-wrap { width: 80px; }
+.lay-list .product-body { padding: 2px 4px; min-height: 0; }
+
+/* کارت بزرگ */
+.lay-large { grid-template-columns: 1fr; }
+.lay-large .product-name { font-size: 1.02rem; }
+.lay-large .product-sub { font-size: 0.78rem; }
+.lay-large .product-price { font-size: 0.95rem; }
+
+/* منوی متنی */
+.lay-compact { grid-template-columns: 1fr; gap: 0; }
+.lay-compact .product-card {
+    height: auto; padding: 9px 2px; gap: 0; background: transparent; box-shadow: none;
+    border: 0; border-bottom: 1px dotted var(--border); border-radius: 0;
+}
+.lay-compact .product-card:hover,
+.lay-compact .product-card:focus-visible { transform: none; box-shadow: none; border-bottom: 1px dotted var(--border); }
+.lay-compact .product-body { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 0; min-height: 0; }
+.lay-compact .product-price { margin-top: 0; width: auto; white-space: nowrap; flex-shrink: 0; }
+
+@media (min-width: 760px) {
+    .lay-list, .lay-large { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lay-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+}
+
+/* تعداد ستون دلخواه (در موبایل N، تبلت N+1، دسکتاپ N+2) */
+.products-grid.has-c { grid-template-columns: repeat(var(--c), minmax(0, 1fr)); }
+@media (min-width: 600px) { .products-grid.has-c { grid-template-columns: repeat(calc(var(--c) + 1), minmax(0, 1fr)); } }
+@media (min-width: 900px) { .products-grid.has-c { grid-template-columns: repeat(calc(var(--c) + 2), minmax(0, 1fr)); } }
+
+/* انتخاب چیدمان توسط مشتری */
+.layout-switch { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: -6px 0 14px; }
+.ls-btn {
+    border: 0; background: var(--card); color: var(--text); border-radius: var(--radius-pill);
+    padding: 5px 12px; font-family: inherit; font-size: 0.75rem; cursor: pointer;
+    box-shadow: 0 2px 4px var(--shadow); display: inline-flex; gap: 5px; align-items: center;
+}
+.ls-btn.on { background: var(--petrol); color: #fff; }
+@media print { .layout-switch { display: none !important; } }

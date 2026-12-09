@@ -35,6 +35,7 @@
             <!-- ستون اصلی منو -->
             <main class="menu-column">
                 <input type="text" id="search-bar" class="search-input" placeholder="جستجوی عنوان محصول...">
+                <div id="layout-switch" class="layout-switch" style="display:none"></div>
                 <div class="filters-container" id="filters-wrapper"></div>
                 <div id="cafe-menu"></div>
             </main>
@@ -92,8 +93,8 @@
                 btn.className = `filter-btn ${activeCategory === cat ? 'active' : ''}`;
                 // دریافت آیکون از نقشه
                 const catObj = (window.menuData || []).find(g => g.category === cat) || {};
-                const icon = catObj.icon || filterIcons[cat] || defaultIcon;
-                btn.innerHTML = `<div class="filter-icon">${icon}</div><div class="filter-label">${cat}</div>`;
+                const icon = ('icon' in catObj && typeof catObj.icon === 'string') ? catObj.icon : (filterIcons[cat] || defaultIcon);
+                btn.innerHTML = (icon ? `<div class="filter-icon">${icon}</div>` : '') + `<div class="filter-label">${cat}</div>`;
                 btn.onclick = () => { activeCategory = cat; updateUI(); };
                 filtersWrapper.appendChild(btn);
             });
@@ -150,46 +151,112 @@ function buildPriceBlock(p, isOut) {
  * @param {Object} p محصول
  * @param {Number} i اندیس برای انیمیشن پله‌ای
  */
-function buildProductCard(p, i) {
+function buildProductCard(p, i, t) {
+    t = t || {};
+    const noImg = t.image === 'none';
     const img = p.image && p.image.trim() ? p.image : FALLBACK_IMG;
     const isOut = p.available === false;
 
     const sub = p.subtitle && p.subtitle.trim()
         ? `<p class="product-sub">${escHTML(p.subtitle)}</p>` : '';
 
-    const tags = Array.isArray(p.tags) && p.tags.length
-        ? `<div class="product-tags">` +
-          p.tags.filter(Boolean).map(t => `<span class="product-tag">${escHTML(t)}</span>`).join('') +
+    const tags = Array.isArray(p.tags) && p.tags.filter(Boolean).length
+        ? `<div class="product-tags${noImg ? ' inline' : ''}">` +
+          p.tags.filter(Boolean).map(x => `<span class="product-tag">${escHTML(x)}</span>`).join('') +
           `</div>`
         : '';
+
+    const icons = Array.isArray(p.icons) && p.icons.filter(Boolean).length
+        ? `<span class="p-icons">${p.icons.filter(Boolean).slice(0, 5).map(escHTML).join('')}</span>` : '';
 
     const price = buildPriceBlock(p, isOut);
     const name = escHTML(p.name || '');
 
-    return `
-    <article class="product-card${isOut ? ' is-unavailable' : ''}"
-             style="--delay:${Math.min(i, 12) * 35}ms" tabindex="0"
-             ${isOut ? 'aria-disabled="true"' : ''}>
+    const thumb = noImg ? '' : `
         <div class="product-thumb-wrap">
             <img class="product-thumb" src="${escHTML(img)}" alt="${name || 'محصول'}"
                  loading="lazy" decoding="async"
                  onerror="this.onerror=null;this.src='${FALLBACK_IMG}';">
             ${tags}
-        </div>
+        </div>`;
+
+    return `
+    <article class="product-card${isOut ? ' is-unavailable' : ''}"
+             style="--delay:${Math.min(i, 12) * 35}ms" tabindex="0"
+             ${isOut ? 'aria-disabled="true"' : ''}>${thumb}
         <div class="product-body">
             <div class="product-main-row">
-                <h3 class="product-name" title="${name}">${name}</h3>
+                <h3 class="product-name" title="${name}">${name}${icons}</h3>
                 ${sub}
+                ${noImg ? tags : ''}
             </div>
             <div class="product-price">${price}</div>
         </div>
     </article>`;
 }
-        
+
+/* ===== قالب‌های چیدمان منو (از پنل مدیریت) ===== */
+const BUILTIN_LAYOUT = {
+    defaultId: 'grid', allowSwitch: false,
+    templates: [
+        { id: 'grid',    name: 'کارت‌های شبکه‌ای',      icon: '▦',  base: 'grid',    cols: 0, image: 'square', subtitle: true,  tags: true,  flat: false, visitor: true },
+        { id: 'list',    name: 'لیست با عکس کوچک',     icon: '☰',  base: 'list',    cols: 0, image: 'square', subtitle: true,  tags: true,  flat: false, visitor: true },
+        { id: 'large',   name: 'کارت بزرگ',             icon: '🖼', base: 'large',   cols: 0, image: 'wide',   subtitle: true,  tags: true,  flat: false, visitor: true },
+        { id: 'compact', name: 'منوی متنی (بدون عکس)', icon: '📜', base: 'compact', cols: 0, image: 'none',   subtitle: true,  tags: true,  flat: false, visitor: true },
+        { id: 'mini',    name: 'کاشی کوچک',             icon: '▪',  base: 'grid',    cols: 3, image: 'square', subtitle: false, tags: false, flat: false, visitor: true }
+    ]
+};
+const LAYOUT_PICK_KEY = 'cafeLayoutPick';
+function layoutCfg() {
+    const l = window.menuLayout;
+    return (l && Array.isArray(l.templates) && l.templates.length) ? l : BUILTIN_LAYOUT;
+}
+function getPick() { try { return localStorage.getItem(LAYOUT_PICK_KEY) || ''; } catch (e) { return ''; } }
+function setPick(v) { try { v ? localStorage.setItem(LAYOUT_PICK_KEY, v) : localStorage.removeItem(LAYOUT_PICK_KEY); } catch (e) {} }
+function getTemplate(id) {
+    const L = layoutCfg();
+    return L.templates.find(t => t.id === id) || L.templates.find(t => t.id === L.defaultId) || L.templates[0];
+}
+function templateFor(cat) {
+    const L = layoutCfg();
+    const pick = L.allowSwitch ? getPick() : '';
+    if (pick && L.templates.some(t => t.id === pick)) return getTemplate(pick);
+    return getTemplate((cat && cat.layout) || L.defaultId);
+}
+function gridAttrs(t) {
+    const BASES = ['grid', 'list', 'large', 'compact'], IMGS = ['square', 'wide', 'tall', 'round', 'none'];
+    const cls = ['products-grid', 'lay-' + (BASES.includes(t.base) ? t.base : 'grid')];
+    if (IMGS.includes(t.image)) cls.push('img-' + t.image);
+    if (t.subtitle === false) cls.push('no-sub');
+    if (t.tags === false) cls.push('no-tags');
+    if (t.flat) cls.push('flat');
+    const c = parseInt(t.cols) || 0;
+    let style = '';
+    if (c > 0) { cls.push('has-c'); if (c >= 3) cls.push('dense'); style = ` style="--c:${Math.min(c, 4)}"`; }
+    return { cls: cls.join(' '), style };
+}
+function renderLayoutSwitch() {
+    const box = document.getElementById('layout-switch');
+    if (!box) return;
+    const L = layoutCfg();
+    const opts = L.templates.filter(t => t.visitor !== false);
+    if (!L.allowSwitch || opts.length < 2) { box.innerHTML = ''; box.style.display = 'none'; return; }
+    box.style.display = '';
+    const cur = getPick();
+    box.innerHTML = opts.map(t =>
+        `<button type="button" class="ls-btn${cur === t.id ? ' on' : ''}" data-id="${escHTML(t.id)}" aria-pressed="${cur === t.id}">` +
+        `<span>${escHTML(t.icon || '▦')}</span><span>${escHTML(t.name || '')}</span></button>`
+    ).join('');
+    box.querySelectorAll('.ls-btn').forEach(b => b.onclick = () => {
+        setPick(getPick() === b.dataset.id ? '' : b.dataset.id);
+        renderLayoutSwitch(); renderMenu();
+    });
+}
+
 /* زیرمجموعه‌ها: اگر محصولی فیلد sub داشته باشد، زیر عنوان همان زیرمجموعه گروه می‌شود */
-function buildCards(items) {
+function buildCards(items, t) {
     const hasSub = items.some(p => p.sub && String(p.sub).trim());
-    if (!hasSub) return items.map((p, i) => buildProductCard(p, i)).join('');
+    if (!hasSub) return items.map((p, i) => buildProductCard(p, i, t)).join('');
     const order = [], groups = {};
     items.forEach(p => {
         const k = String(p.sub || '').trim();
@@ -199,7 +266,7 @@ function buildCards(items) {
     let n = 0;
     return order.map(k =>
         (k ? `<h3 class="sub-title">${escHTML(k)}</h3>` : '') +
-        groups[k].map(p => buildProductCard(p, n++)).join('')
+        groups[k].map(p => buildProductCard(p, n++, t)).join('')
     ).join('');
 }
 
@@ -209,7 +276,9 @@ function buildCards(items) {
  * @param {Array} items محصولات فیلترشده
  */
 function buildCategoryBlock(cat, items) {
-    const icon = cat.icon || (typeof iconMap !== 'undefined' && iconMap[cat.category]) || '•';
+    const t = templateFor(cat);
+    const g = gridAttrs(t);
+    const icon = (typeof cat.icon === 'string') ? cat.icon : ((typeof iconMap !== 'undefined' && iconMap[cat.category]) || '•');
 
     // فاز ۲ — بنر دسته‌بندی: فقط اگر image مقدار داشته باشد
     const banner = cat.image && cat.image.trim()
@@ -223,11 +292,11 @@ function buildCategoryBlock(cat, items) {
     return `
     <section class="category-section" aria-label="${cat.category}">
         ${banner}
-        <h2 class="category-title"><span class="cat-icon">${icon}</span>${cat.category}
+        <h2 class="category-title">${icon ? `<span class="cat-icon">${icon}</span>` : ''}${cat.category}
             <span class="cat-count">${toPersianDigits(items.length)}</span>
         </h2>
-        <div class="products-grid">
-            ${buildCards(items)}
+        <div class="${g.cls}"${g.style}>
+            ${buildCards(items, t)}
         </div>
     </section>`;
 }
@@ -696,6 +765,7 @@ function renderQRCode(attempt) {
         function updateUI() { 
             Branding.apply(); // ← این خط را اضافه کن
             renderFilters(); 
+            renderLayoutSwitch();
             renderMenu(); 
             renderInfo(); 
             // این یک خط کد اضافه شده تا صفحه به بالای منو برود

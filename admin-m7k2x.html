@@ -142,6 +142,30 @@ details.bulk summary{cursor:pointer;font-weight:700;color:var(--petrol)}
   .pv{position:fixed;inset:0;z-index:90;border-radius:0}
   .pv iframe{height:auto;flex:1;min-height:0}
 }
+
+.em-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:8px 0}
+.em{position:relative;border:1px solid var(--border);background:#fff;border-radius:10px;font-size:1.4rem;padding:4px 0;line-height:1.3}
+.em:hover{border-color:var(--petrol);background:#E3EEF0}
+.em i{position:absolute;top:-5px;left:-5px;background:var(--danger);color:#fff;border-radius:50%;width:16px;height:16px;font-size:.65rem;line-height:16px;font-style:normal}
+.em-edit .em{border-style:dashed}
+.ichip{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--border);background:#fff;border-radius:16px;padding:0 4px 0 8px;font-size:1.05rem}
+.ichip button{border:0;background:transparent;color:var(--danger);font-size:.75rem;padding:0 3px}
+.icons-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cat-icon-btn{font-size:1.6rem;min-width:52px;height:46px;border:1px dashed var(--border);background:#fff;border-radius:12px}
+.tpl{border:1px solid var(--border);border-radius:var(--r);padding:12px;margin-bottom:10px;background:#fff}
+.tpl.def{border-color:var(--petrol);box-shadow:inset 0 0 0 1px var(--petrol)}
+.tpl-top{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.tpv{width:104px;height:80px;border:1px solid var(--border);border-radius:10px;background:var(--soft);padding:5px;display:grid;gap:4px;overflow:hidden;flex:0 0 auto}
+.tpv .t{background:#fff;border:1px solid var(--border);border-radius:4px;display:flex;gap:3px;padding:2px;min-width:0}
+.tpv .t.col{flex-direction:column}
+.tpv .im{background:#c9d8dc;border-radius:3px;flex:0 0 auto}
+.tpv .im.sq{width:14px;height:14px}.tpv .im.wide{width:100%;height:12px}.tpv .im.tall{width:11px;height:16px}.tpv .im.round{width:14px;height:14px;border-radius:50%}
+.tpv .ln{height:3px;background:#b9b4a6;border-radius:2px;margin:2px 0}
+.tpv .ln.s{width:60%}
+.tpl-fields{flex:1;min-width:220px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tpl-checks{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:.85rem}
+.tpl-checks label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+@media (max-width:560px){.tpl-fields{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -159,6 +183,7 @@ details.bulk summary{cursor:pointer;font-weight:700;color:var(--petrol)}
   <button class="tab on" data-t="menu">🍽 منو و محصولات</button>
   <button class="tab" data-t="info">📍 اطلاعات کافه</button>
   <button class="tab" data-t="brand">🏷 برند و لوگو</button>
+  <button class="tab" data-t="layout">🎨 قالب‌های چیدمان</button>
   <button class="tab" data-t="publish">🚀 انتشار</button>
   <button class="tab" data-t="history">📜 تاریخچه</button>
   <button class="tab" data-t="guide">📖 راهنما</button>
@@ -243,6 +268,13 @@ details.bulk summary{cursor:pointer;font-weight:700;color:var(--petrol)}
       <p class="hint">لوگو در بالای منو نمایش داده می‌شود. فاوآیکون و آیکون iOS اگر خالی باشند از همان لوگو استفاده می‌شوند.</p>
     </section>
 
+    <!-- ===== قالب‌ها ===== -->
+    <section id="t-layout" class="hide">
+      <p class="hint">قالب‌ها تعیین می‌کنند محصولات منو چطور چیده شوند. یک قالب پیش‌فرض برای کل منو انتخاب کنید و در صورت نیاز برای هر دسته قالب جدا بگذارید (در تب «منو»، بخش ویرایش دسته). پیش‌نمایش زنده را باز کنید تا نتیجه را همان لحظه ببینید.</p>
+      <div class="row" style="margin-bottom:8px"><button class="btn ghost sm" onclick="if(!pvOn)pvToggle()">📱 باز کردن پیش‌نمایش</button></div>
+      <div id="layoutBox"></div>
+    </section>
+
     <!-- ===== انتشار ===== -->
     <section id="t-publish" class="hide">
       <div class="grid2">
@@ -298,6 +330,8 @@ details.bulk summary{cursor:pointer;font-weight:700;color:var(--petrol)}
         <li>محصولات ناموجود در منوی مشتری آخرِ همان دسته نمایش داده می‌شوند.</li>
         <li>زیرمجموعه‌ها: در هر محصول نام زیرمجموعه را بنویسید؛ محصولاتِ هم‌نام زیر یک عنوان گروه می‌شوند.</li>
         <li>تصاویر هنگام انتخاب خودکار کوچک و بهینه می‌شوند.</li>
+        <li>تب «قالب‌های چیدمان»: قالب پیش‌فرض منو را انتخاب یا قالب تازه بسازید؛ برای هر دسته هم می‌توانید قالب جدا بگذارید. می‌توانید به مشتری هم اجازه دهید چیدمان را عوض کند.</li>
+        <li>آیکون هر دسته و تا ۵ آیکون کنار نام هر محصول را با انتخابگر ایموجی اضافه یا حذف کنید. لیست ایموجی‌های خودتان هم قابل ویرایش است.</li>
         <li>با هر انتشار، نسخهٔ <span class="mono">sw.js</span> خودکار یک واحد بالا می‌رود؛ دیگر نیازی به تغییر دستی نیست.</li>
         <li>پیش‌نمایش زنده (دکمهٔ بالای صفحه) منو را همان‌طور که مشتری می‌بیند و با تغییراتِ ذخیره‌نشدهٔ شما نشان می‌دهد.</li>
         <li>تب «تاریخچه» نسخه‌های قبلی را نشان می‌دهد و می‌توانید هر کدام را بازگردانی کنید.</li>
@@ -334,11 +368,44 @@ details.bulk summary{cursor:pointer;font-weight:700;color:var(--petrol)}
     </div>
   </div>
 </div>
+<div class="modal hide" id="emojiPicker">
+  <div class="box">
+    <header><h3>انتخاب آیکون / ایموجی</h3><button class="btn ghost sm" onclick="closeEmoji()">✕ بستن</button></header>
+    <div class="body" id="emBody"></div>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script>
 /* ===================== ثابت‌ها و ابزارها ===================== */
 const DEFAULT_REPO = 'metanoiacae2025-bot/MetanoiaCafe';
+const BUILTIN_TEMPLATES = [
+  { id:'grid',    name:'کارت‌های شبکه‌ای',      icon:'▦', base:'grid',    cols:0, image:'square', subtitle:true,  tags:true,  flat:false, visitor:true },
+  { id:'list',    name:'لیست با عکس کوچک',     icon:'☰', base:'list',    cols:0, image:'square', subtitle:true,  tags:true,  flat:false, visitor:true },
+  { id:'large',   name:'کارت بزرگ',             icon:'🖼', base:'large',   cols:0, image:'wide',   subtitle:true,  tags:true,  flat:false, visitor:true },
+  { id:'compact', name:'منوی متنی (بدون عکس)', icon:'📜', base:'compact', cols:0, image:'none',   subtitle:true,  tags:true,  flat:false, visitor:true },
+  { id:'mini',    name:'کاشی کوچک',             icon:'▪', base:'grid',    cols:3, image:'square', subtitle:false, tags:false, flat:false, visitor:true }
+];
+const BASES = [['grid','شبکه‌ای'],['list','لیست افقی'],['large','کارت بزرگ'],['compact','متنی (خطی)']];
+const IMGS = [['square','مربع'],['wide','عریض'],['tall','عمودی'],['round','گرد'],['none','بدون عکس']];
+const defaultLayout = () => ({ defaultId:'grid', allowSwitch:false, templates: JSON.parse(JSON.stringify(BUILTIN_TEMPLATES)) });
+function normLayout(l){
+  if (!l || !Array.isArray(l.templates) || !l.templates.length) return defaultLayout();
+  const t = l.templates.map((x, i) => ({
+    id: String(x.id || ('t' + i)), name: x.name || 'قالب', icon: typeof x.icon === 'string' ? x.icon : '▦',
+    base: BASES.some(b => b[0] === x.base) ? x.base : 'grid', cols: parseInt(x.cols) || 0,
+    image: IMGS.some(b => b[0] === x.image) ? x.image : 'square',
+    subtitle: x.subtitle !== false, tags: x.tags !== false, flat: !!x.flat, visitor: x.visitor !== false
+  }));
+  return { defaultId: t.some(x => x.id === l.defaultId) ? l.defaultId : t[0].id, allowSwitch: !!l.allowSwitch, templates: t };
+}
+const PRESET_EMOJI = {
+  'نوشیدنی': ['☕','🫖','🍵','🥤','🧋','🧃','🥛','🍹','🍸','🍷','🍺','🧉','🍶'],
+  'شیرینی و دسر': ['🍰','🧁','🍩','🍪','🍫','🍬','🍦','🍨','🍧','🥮','🍮','🥧','🍯','🥞','🧇'],
+  'غذا': ['🥐','🍳','🥪','🍔','🍕','🌮','🥗','🍝','🍜','🥙','🌯','🍟','🥓','🧀','🥨','🍞','🥯'],
+  'میوه و مواد': ['🍓','🍋','🍊','🍎','🍌','🥭','🍑','🍒','🥥','🌿','🌰','🥜'],
+  'نمادها': ['⭐','🔥','❄️','🌱','💚','❤️','✨','👑','🏆','🆕','🌶️','☀️','🌙','🎁','📦','🔖','⚡','▦','☰','▪','🖼','📜']
+};
 const KNOWN_ICONS = {"اسپرسوبار":"☕","نوشیدنی های گرم":"🫖","نوشیدنی های سرد":"🥤","شیک ها":"🍦","دمنوش ها":"🍵","چای ها":"🫖","باقلوا ها":"🥮","کیک ها":"🍰","صبحانه":"🥐","نوشیدنی های متفرقه":"🧋"};
 const EMOJIS = ['☕','🫖','🥤','🍦','🍵','🥮','🍰','🥐','🧋','🍕','🍔','🥗','🍝','🥪','🍩','🧁','🍫','🥛','🍹','🧃','🍪','🥞','🍳','🥙','🍓','🍋','🍯','📦'];
 const $ = s => document.querySelector(s);
@@ -354,7 +421,7 @@ function fromB64(b64){ const bin=atob(b64.replace(/\s/g,'')); return new TextDec
 function imgSrc(p){ return pending[p] ? pending[p].dataUrl : (p || ''); }
 
 /* ===================== وضعیت ===================== */
-let S = { menu:[], info:{}, brand:{} };
+let S = { menu:[], info:{}, brand:{}, layout: defaultLayout() };
 let manifest = null;
 let ORIG = '';
 let pending = {};          // path -> {dataUrl, mime}
@@ -362,7 +429,7 @@ let curCat = 0, curSub = null;
 let cfg = { repo: DEFAULT_REPO, token: '' };
 let repoImages = null;
 
-const snapshot = () => JSON.stringify({menu:S.menu, info:S.info, brand:S.brand});
+const snapshot = () => JSON.stringify({menu:S.menu, info:S.info, brand:S.brand, layout:S.layout});
 const isDirty = () => snapshot() !== ORIG || Object.keys(usedPending()).length > 0;
 function usedPending(){
   const used = new Set(allImagePaths());
@@ -408,7 +475,7 @@ function offerDraft(){
   b.className = 'banner';
   b.innerHTML = '<span>📝 یک پیش‌نویس ذخیره‌نشده از ' + esc(new Date(d.ts).toLocaleString('fa-IR')) + ' پیدا شد.</span><button class="btn sm primary" id="drOk">بازیابی</button><button class="btn sm ghost" id="drNo">حذف پیش‌نویس</button>';
   $('#banners').appendChild(b);
-  b.querySelector('#drOk').onclick = () => { S = d.state; pending = d.pending || {}; curCat = 0; curSub = null; renderAll(); updateStatus(); b.remove(); toast('پیش‌نویس بازیابی شد'); };
+  b.querySelector('#drOk').onclick = () => { S = d.state; if (!S.layout) S.layout = defaultLayout(); pending = d.pending || {}; curCat = 0; curSub = null; renderAll(); updateStatus(); b.remove(); toast('پیش‌نویس بازیابی شد'); };
   b.querySelector('#drNo').onclick = () => { localStorage.removeItem('mx_draft'); b.remove(); };
 }
 
@@ -419,10 +486,10 @@ function normalizeState(w){
   menu.forEach(c => {
     c.category = c.category || '';
     c.image = c.image || '';
-    if (!c.icon && KNOWN_ICONS[c.category]) c.icon = KNOWN_ICONS[c.category];
-    c.icon = c.icon || '';
+    if (typeof c.icon !== 'string') { if (KNOWN_ICONS[c.category]) c.icon = KNOWN_ICONS[c.category]; else delete c.icon; }
+    c.layout = typeof c.layout === 'string' ? c.layout : '';
     c.products = (c.products || []).map(p => {
-      const q = { name: p.name || '', subtitle: p.subtitle || '', sub: p.sub || '', price: p.price || '', tags: Array.isArray(p.tags) ? p.tags : [], available: p.available !== false, image: p.image || '' };
+      const q = { name: p.name || '', subtitle: p.subtitle || '', sub: p.sub || '', price: p.price || '', tags: Array.isArray(p.tags) ? p.tags : [], icons: Array.isArray(p.icons) ? p.icons.filter(x => typeof x === 'string' && x).slice(0, 5) : [], available: p.available !== false, image: p.image || '' };
       if (Array.isArray(p.prices) && p.prices.length) q.prices = p.prices.map(x => ({label: x.label || '', price: x.price || ''}));
       return q;
     });
@@ -430,7 +497,10 @@ function normalizeState(w){
   const info = Object.assign({ name:'', address:'', mapQuery:'', lat:null, lng:null, mapZoom:16, phone:'', instagram:'', hours:'', wifi:'', menuUrl:'', images:[] }, clone(w.cafeInfo || {}));
   info.images = Array.isArray(info.images) ? info.images : [];
   const brand = Object.assign({ logo:'', logoAlt:'', logoWidth:64, logoHeight:64, favicon:'', appleTouchIcon:'', name:'', shortName:'', slogan:'', themeColor:'', backgroundColor:'' }, clone(w.cafeBrand || {}));
-  return { menu, info, brand };
+  menu.forEach(c => { if (c.layout) { /* اعتبار بعد از نرمال‌سازی قالب‌ها بررسی می‌شود */ } });
+  const layout = normLayout(w.menuLayout ? clone(w.menuLayout) : null);
+  menu.forEach(c => { if (c.layout && !layout.templates.some(t => t.id === c.layout)) c.layout = ''; });
+  return { menu, info, brand, layout };
 }
 async function ghFile(path){
   const r = await gh('/contents/' + path);
@@ -530,11 +600,13 @@ function cleanMenu(m){
   m = m || ident;
   return S.menu.map(c => {
     const o = { category: c.category.trim() };
-    if (c.icon) o.icon = c.icon;
+    if (typeof c.icon === 'string') o.icon = c.icon;
+    if (c.layout && S.layout.templates.some(t => t.id === c.layout)) o.layout = c.layout;
     o.image = c.image ? m(c.image) : '';
     o.products = c.products.map(p => {
       const q = { name: p.name.trim(), subtitle: (p.subtitle || '').trim() };
       if (p.sub && p.sub.trim()) q.sub = p.sub.trim();
+      if (Array.isArray(p.icons) && p.icons.filter(Boolean).length) q.icons = p.icons.filter(Boolean).slice(0, 5);
       const multi = Array.isArray(p.prices) && p.prices.filter(x => digits(x.price)).length;
       if (multi) {
         q.prices = p.prices.filter(x => digits(x.price)).map(x => ({ label: (x.label||'').trim(), price: fmt(digits(x.price)) }));
@@ -563,10 +635,15 @@ function cleanBrand(m){
   const b = clone(S.brand);
   b.logoWidth = parseInt(b.logoWidth) || 64; b.logoHeight = parseInt(b.logoHeight) || 64;
   ['logo','favicon','appleTouchIcon'].forEach(k => { if (b[k]) b[k] = m(b[k]); });
+  if (Array.isArray(b.emojiPalette) && b.emojiPalette.length) b.emojiPalette = b.emojiPalette.filter(Boolean); else delete b.emojiPalette;
   return b;
 }
+function cleanLayout(){
+  const L = normLayout(clone(S.layout));
+  return L;
+}
 function genProducts(m){
-  return 'window.menuData = ' + JSON.stringify(cleanMenu(m), null, 2) + ';\n\n/* ===== اطلاعات کافه ===== */\nwindow.cafeInfo = ' + JSON.stringify(cleanInfo(m), null, 4) + ';\n';
+  return 'window.menuData = ' + JSON.stringify(cleanMenu(m), null, 2) + ';\n\n/* ===== قالب‌های چیدمان منو ===== */\nwindow.menuLayout = ' + JSON.stringify(cleanLayout(), null, 2) + ';\n\n/* ===== اطلاعات کافه ===== */\nwindow.cafeInfo = ' + JSON.stringify(cleanInfo(m), null, 4) + ';\n';
 }
 function genBrand(m){
   return '/* =====================================================\n   brand.js — تنظیمات لوگو و برند کافه\n   (این فایل توسط پنل مدیریت تولید می‌شود)\n   ===================================================== */\nwindow.cafeBrand = ' + JSON.stringify(cleanBrand(m), null, 4) + ';\n';
@@ -594,6 +671,12 @@ async function bumpedSw(){
 /* ===================== اعتبارسنجی ===================== */
 function validate(){
   const errs = [], names = new Set();
+  const ids = new Set();
+  S.layout.templates.forEach((t, i) => {
+    if (!String(t.name || '').trim()) errs.push('قالب شمارهٔ ' + (i+1) + ' نام ندارد.');
+    if (ids.has(t.id)) errs.push('شناسهٔ قالب «' + t.name + '» تکراری است.');
+    ids.add(t.id);
+  });
   S.menu.forEach((c, ci) => {
     const n = c.category.trim();
     if (!n) errs.push('دستهٔ شمارهٔ ' + (ci+1) + ' نام ندارد.');
@@ -621,6 +704,7 @@ function computeDiff(){
   nc.forEach((c, k) => {
     const old = oc.get(k); if (!old) return;
     if ((old.icon || '') !== (c.icon || '') || (old.image || '') !== (c.image || '')) L.push('✏️ دستهٔ «' + k + '»: آیکون/بنر تغییر کرد');
+    if ((old.layout || '') !== (c.layout || '')) L.push('🎨 دستهٔ «' + k + '»: قالب چیدمان تغییر کرد');
     const om = new Map(old.products.map(p => [p.name, p])), nm = new Map(c.products.map(p => [p.name, p]));
     nm.forEach((p, name) => {
       const q = om.get(name);
@@ -630,6 +714,7 @@ function computeDiff(){
       if ((q.available !== false) !== (p.available !== false)) ch.push(p.available !== false ? 'موجود شد' : 'ناموجود شد');
       if ((q.sub || '') !== (p.sub || '')) ch.push('زیرمجموعه');
       if (JSON.stringify([q.subtitle, q.tags, q.image]) !== JSON.stringify([p.subtitle, p.tags, p.image])) ch.push('توضیح/برچسب/تصویر');
+      if (JSON.stringify(q.icons || []) !== JSON.stringify(p.icons || [])) ch.push('آیکون‌ها');
       if (ch.length) L.push('✏️ «' + name + '»: ' + ch.join('، '));
     });
     om.forEach((p, name) => { if (!nm.has(name)) L.push('➖ «' + name + '» از «' + k + '»'); });
@@ -641,6 +726,14 @@ function computeDiff(){
   const kd = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
   const di = kd(o.info, n.info); if (di.length) L.push('📍 اطلاعات کافه: ' + di.join('، '));
   const db = kd(o.brand, n.brand); if (db.length) L.push('🏷 برند: ' + db.join('، '));
+  if (JSON.stringify(o.layout) !== JSON.stringify(n.layout)) {
+    const ol = (o.layout && o.layout.templates) || [], nl = n.layout.templates;
+    const on = new Map(ol.map(t => [t.id, t])), nn = new Map(nl.map(t => [t.id, t]));
+    nl.forEach(t => { if (!on.has(t.id)) L.push('🎨 قالب جدید «' + t.name + '»'); else if (JSON.stringify(on.get(t.id)) !== JSON.stringify(t)) L.push('🎨 قالب «' + t.name + '» تغییر کرد'); });
+    ol.forEach(t => { if (!nn.has(t.id)) L.push('🎨 حذف قالب «' + t.name + '»'); });
+    if (o.layout && o.layout.defaultId !== n.layout.defaultId) L.push('🎨 قالب پیش‌فرض منو تغییر کرد');
+    if (o.layout && !!o.layout.allowSwitch !== !!n.layout.allowSwitch) L.push('🎨 انتخاب چیدمان توسط مشتری: ' + (n.layout.allowSwitch ? 'فعال' : 'غیرفعال'));
+  }
   const pi = Object.keys(usedPending()).length; if (pi) L.push('🖼 ' + pi + ' تصویر جدید');
   return L;
 }
@@ -739,7 +832,7 @@ async function restoreVersion(sha){
     const w = evalData(fromB64(a.content));
     const bw = b ? evalData(fromB64(b.content)) : {};
     const ns = normalizeState(w);
-    S.menu = ns.menu; S.info = ns.info;
+    S.menu = ns.menu; S.info = ns.info; S.layout = ns.layout;
     if (bw.cafeBrand) S.brand = Object.assign({}, S.brand, clone(bw.cafeBrand));
     curCat = 0; curSub = null;
     renderAll(); changed(); goTab('menu');
@@ -924,16 +1017,19 @@ function renderCats(){
 function renderCatEdit(){
   const c = curC(), box = $('#catEdit');
   if (!c) { box.innerHTML = '<div class="empty">هنوز دسته‌ای ندارید. «دستهٔ جدید» را بزنید.</div>'; return; }
+  const defT = S.layout.templates.find(t => t.id === S.layout.defaultId) || S.layout.templates[0];
+  const layOpts = '<option value="">پیش‌فرض منو (' + esc(defT ? defT.name : '') + ')</option>' + S.layout.templates.map(t => '<option value="' + esc(t.id) + '"' + (c.layout === t.id ? ' selected' : '') + '>' + esc((t.icon || '') + ' ' + t.name) + '</option>').join('');
   box.innerHTML =
     '<div class="row" style="align-items:flex-start">' +
       '<div style="flex:1;min-width:200px"><label class="f">نام دسته</label><input type="text" value="' + esc(c.category) + '" oninput="setCat(\'category\',this.value.replace(/[<>&]/g,\'\'))">' +
-      '<label class="f" style="margin-top:8px">آیکون (ایموجی)</label><input type="text" value="' + esc(c.icon) + '" maxlength="4" style="width:90px;text-align:center;font-size:1.2rem" oninput="setCat(\'icon\',this.value)">' +
-      '<div class="emoji-row">' + EMOJIS.map(e => '<button type="button" onclick="setCat(\'icon\',\'' + e + '\',true)">' + e + '</button>').join('') + '</div></div>' +
+      '<label class="f" style="margin-top:8px">آیکون دسته</label><div class="row"><button type="button" class="cat-icon-btn" onclick="pickCatIcon()">' + (c.icon ? esc(c.icon) : '＋') + '</button>' + (c.icon ? '<button class="btn ghost sm" onclick="setCat(\'icon\',\'\',true)">حذف آیکون</button>' : '') + '</div>' +
+      '<label class="f" style="margin-top:8px">قالب چیدمان این دسته</label><select onchange="setCat(\'layout\',this.value)">' + layOpts + '</select></div>' +
       '<div><label class="f">تصویر بنر دسته (اختیاری)</label><div class="cat-banner-prev" onclick="pickCatBanner()" style="' + (c.image ? 'background-image:url(\'' + esc(imgSrc(c.image)) + '\')' : '') + '">' + (c.image ? '' : '＋ انتخاب بنر') + '</div>' +
       (c.image ? '<button class="btn ghost sm" style="margin-top:4px" onclick="setCat(\'image\',\'\',true)">حذف بنر</button>' : '') + '</div>' +
     '</div>' +
     '<div class="row" style="margin-top:10px"><button class="btn danger sm" onclick="delCat()">🗑 حذف این دسته و محصولاتش</button></div>';
 }
+function pickCatIcon(){ openEmoji(e => setCat('icon', e, true)); }
 function selCat(i){ curCat = i; curSub = null; $('#q').value = ''; renderMenuTab(); }
 function setCat(k, v, rerender){ const c = curC(); if (!c) return; c[k] = v; changed(); if (k === 'category' || k === 'icon' || rerender) { renderCats(); if (rerender) renderCatEdit(); } }
 function pickCatBanner(){ openPicker('banner', p => { setCat('image', p, true); }); }
@@ -979,6 +1075,7 @@ function productCard(i){
       priceHtml(p, i) +
       '<div class="r2"><input type="text" list="dl' + i + '" placeholder="زیرمجموعه (اختیاری)" value="' + esc(p.sub) + '" oninput="P(' + i + ',\'sub\',this.value)" onchange="renderSubBar()"><datalist id="dl' + i + '">' + subList + '</datalist>' +
       '<input type="text" placeholder="برچسب‌ها (با ویرگول جدا کنید)" value="' + esc((p.tags || []).join('، ')) + '" oninput="P(' + i + ',\'tags\',this.value.split(/[,،]/).map(s=>s.trim()).filter(Boolean))"></div>' +
+      iconsRow(p, i) +
     '</div>' +
     '<div class="pc-side">' +
       '<label class="sw"><input type="checkbox" ' + (p.available !== false ? 'checked' : '') + ' onchange="P(' + i + ',\'available\',this.checked);document.getElementById(\'pc' + i + '\').classList.toggle(\'off\',!this.checked)"> موجود</label>' +
@@ -986,6 +1083,12 @@ function productCard(i){
       (others ? '<select onchange="moveToCat(' + i + ',this.value)" style="font-size:.8rem;padding:4px"><option value="">انتقال به دسته…</option>' + others + '</select>' : '') +
     '</div></div>';
 }
+function iconsRow(p, i){
+  const ic = Array.isArray(p.icons) ? p.icons : [];
+  return '<div class="icons-row"><span class="hint">آیکون‌های کنار نام:</span>' + ic.map((e, k) => '<span class="ichip">' + esc(e) + '<button title="حذف" onclick="delPIcon(' + i + ',' + k + ')">✕</button></span>').join('') + (ic.length < 5 ? '<button class="mini" title="افزودن آیکون" onclick="addPIcon(' + i + ')">＋</button>' : '') + '</div>';
+}
+function addPIcon(i){ openEmoji(e => { const p = curC().products[i]; if (!Array.isArray(p.icons)) p.icons = []; if (p.icons.length < 5) p.icons.push(e); changed(); renderProducts(); }); }
+function delPIcon(i, k){ curC().products[i].icons.splice(k, 1); changed(); renderProducts(); }
 function renderProducts(){
   const c = curC(), box = $('#plist');
   if (!c) { box.innerHTML = ''; return; }
@@ -1052,11 +1155,132 @@ function renderBrand(){
 function pickBrand(k){ openPicker(k === 'logo' ? 'logo' : 'item', p => { S.brand[k] = p; changed(); renderBrand(); }); }
 function clearBrand(k){ S.brand[k] = ''; changed(); renderBrand(); }
 
+/* ===================== انتخابگر ایموجی ===================== */
+let emCb = null, emEdit = false;
+function graphemes(str){
+  str = String(str || '').trim();
+  if (!str) return [];
+  try { return [...new Intl.Segmenter('und', { granularity: 'grapheme' }).segment(str)].map(x => x.segment).filter(x => x.trim()); }
+  catch (_) { return [...str].filter(x => x.trim()); }
+}
+function paletteList(){ return Array.isArray(S.brand.emojiPalette) && S.brand.emojiPalette.length ? S.brand.emojiPalette : EMOJIS; }
+function setPalette(arr){
+  if (JSON.stringify(arr) === JSON.stringify(EMOJIS)) delete S.brand.emojiPalette; else S.brand.emojiPalette = arr;
+  changed(); renderEmoji();
+}
+function openEmoji(cb){ emCb = cb; emEdit = false; $('#emojiPicker').classList.remove('hide'); renderEmoji(); }
+function closeEmoji(){ $('#emojiPicker').classList.add('hide'); emCb = null; }
+function emPick(e){ const cb = emCb; closeEmoji(); if (cb) cb(e); }
+function renderEmoji(){
+  const pal = paletteList();
+  let h = '<div class="row"><input type="text" id="emIn" placeholder="ایموجی را تایپ یا از کیبورد گوشی وارد کنید" style="flex:1;min-width:180px"><button class="btn primary sm" onclick="emUse()">انتخاب</button><button class="btn ghost sm" onclick="emAdd()">＋ به لیست من</button></div>';
+  h += '<div class="row" style="margin-top:12px"><b style="color:var(--petrol)">لیست من</b><span class="sp"></span><button class="btn ghost sm" onclick="emEdit=!emEdit;renderEmoji()">' + (emEdit ? '✔ پایان ویرایش' : '✏️ ویرایش لیست') + '</button><button class="btn ghost sm" onclick="if(confirm(\'لیست به حالت پیش‌فرض برگردد؟\')){delete S.brand.emojiPalette;changed();renderEmoji();}">بازنشانی</button></div>';
+  if (emEdit) h += '<div class="hint">حالت ویرایش: روی آیکون لیست بزنید تا حذف شود؛ روی آیکون‌های آماده بزنید تا به لیست اضافه شود.</div>';
+  h += '<div class="em-grid' + (emEdit ? ' em-edit' : '') + '">' + pal.map((e, i) => '<button class="em" data-k="pal" data-i="' + i + '" data-e="' + esc(e) + '">' + esc(e) + (emEdit ? '<i>✕</i>' : '') + '</button>').join('') + '</div>';
+  Object.entries(PRESET_EMOJI).forEach(([g, list]) => {
+    h += '<div class="hint" style="margin-top:8px">' + esc(g) + '</div><div class="em-grid">' + list.map(e => '<button class="em" data-k="pre" data-e="' + esc(e) + '">' + esc(e) + '</button>').join('') + '</div>';
+  });
+  $('#emBody').innerHTML = h;
+}
+function emUse(){ const g = graphemes($('#emIn').value); if (!g.length) { toast('یک ایموجی وارد کنید'); return; } emPick(g[0]); }
+function emAdd(){
+  const g = graphemes($('#emIn').value); if (!g.length) { toast('یک ایموجی وارد کنید'); return; }
+  const pal = paletteList().slice(); let n = 0;
+  g.forEach(e => { if (!pal.includes(e)) { pal.push(e); n++; } });
+  $('#emIn').value = ''; setPalette(pal); toast(n ? n + ' آیکون به لیست اضافه شد' : 'قبلاً در لیست بود');
+}
+$('#emBody').addEventListener('click', e => {
+  const b = e.target.closest('.em'); if (!b) return;
+  const em = b.dataset.e;
+  if (b.dataset.k === 'pal') {
+    if (emEdit) { const pal = paletteList().slice(); pal.splice(+b.dataset.i, 1); setPalette(pal); }
+    else emPick(em);
+  } else {
+    if (emEdit) { const pal = paletteList().slice(); if (!pal.includes(em)) { pal.push(em); setPalette(pal); toast('به لیست اضافه شد'); } }
+    else emPick(em);
+  }
+});
+$('#emojiPicker').addEventListener('click', e => { if (e.target.id === 'emojiPicker') closeEmoji(); });
+
+/* ===================== قالب‌های چیدمان ===================== */
+function tplThumb(t){
+  const imgCls = t.image === 'none' ? '' : '<i class="im ' + ({square:'sq',wide:'wide',tall:'tall',round:'round'}[t.image] || 'sq') + '"></i>';
+  const lines = '<div style="flex:1;min-width:0"><div class="ln"></div><div class="ln s"></div></div>';
+  const cols = parseInt(t.cols) || 0;
+  let n, style, tile;
+  if (t.base === 'grid') {
+    n = cols > 0 ? Math.min(cols, 4) : 2;
+    style = 'grid-template-columns:repeat(' + n + ',1fr)';
+    tile = () => '<div class="t col">' + (t.image === 'none' ? '' : '<i class="im ' + (t.image === 'wide' ? 'wide' : 'wide') + '" style="height:' + (t.image === 'tall' ? 18 : 10) + 'px"></i>') + '<div class="ln"></div><div class="ln s"></div></div>';
+    return '<div class="tpv" style="' + style + '">' + Array(n * 2).fill(0).map(tile).join('') + '</div>';
+  }
+  if (t.base === 'list') return '<div class="tpv">' + Array(3).fill('<div class="t">' + imgCls + lines + '</div>').join('') + '</div>';
+  if (t.base === 'large') return '<div class="tpv">' + Array(2).fill('<div class="t col">' + (t.image === 'none' ? '' : '<i class="im wide"></i>') + '<div class="ln"></div></div>').join('') + '</div>';
+  return '<div class="tpv">' + Array(4).fill('<div class="t" style="border:0;border-bottom:1px dotted #aaa;border-radius:0"><div class="ln" style="flex:1"></div><div class="ln s" style="width:16px;flex:0 0 16px"></div></div>').join('') + '</div>';
+}
+function renderLayoutTab(){
+  const L = S.layout, box = $('#layoutBox'); if (!box) return;
+  const visitorCount = L.templates.filter(t => t.visitor).length;
+  let h = '<div class="grid2" style="margin-bottom:12px"><div><label class="f">قالب پیش‌فرض منو</label><select onchange="S.layout.defaultId=this.value;changed();renderLayoutTab();renderCatEdit()">' +
+    L.templates.map(t => '<option value="' + esc(t.id) + '"' + (t.id === L.defaultId ? ' selected' : '') + '>' + esc((t.icon || '') + ' ' + t.name) + '</option>').join('') + '</select></div>' +
+    '<div><label class="f">انتخاب چیدمان توسط مشتری</label><label class="sw" style="padding:8px 0"><input type="checkbox" ' + (L.allowSwitch ? 'checked' : '') + ' onchange="S.layout.allowSwitch=this.checked;changed();renderLayoutTab()"> دکمه‌های تغییر چیدمان بالای منو نمایش داده شود</label>' +
+    (L.allowSwitch && visitorCount < 2 ? '<div class="hint" style="color:var(--danger)">برای نمایش دکمه‌ها حداقل دو قالب باید «قابل انتخاب برای مشتری» باشند.</div>' : '') + '</div></div>';
+  h += L.templates.map((t, i) => {
+    return '<div class="tpl' + (t.id === L.defaultId ? ' def' : '') + '"><div class="tpl-top">' + tplThumb(t) +
+      '<div class="tpl-fields">' +
+        '<div><label class="f">نام قالب</label><div class="row" style="flex-wrap:nowrap"><button type="button" class="cat-icon-btn" style="min-width:44px;height:38px;font-size:1.2rem" onclick="pickTplIcon(' + i + ')">' + (esc(t.icon) || '＋') + '</button><input type="text" value="' + esc(t.name) + '" onchange="TL(' + i + ',\'name\',this.value);renderLayoutTab();renderCatEdit()"></div></div>' +
+        '<div><label class="f">نوع چیدمان</label><select onchange="TL(' + i + ',\'base\',this.value);renderLayoutTab()">' + BASES.map(b => '<option value="' + b[0] + '"' + (t.base === b[0] ? ' selected' : '') + '>' + b[1] + '</option>').join('') + '</select></div>' +
+        '<div><label class="f">شکل تصویر</label><select onchange="TL(' + i + ',\'image\',this.value);renderLayoutTab()">' + IMGS.map(b => '<option value="' + b[0] + '"' + (t.image === b[0] ? ' selected' : '') + '>' + b[1] + '</option>').join('') + '</select></div>' +
+        '<div><label class="f">تعداد ستون در موبایل</label><select onchange="TL(' + i + ',\'cols\',+this.value);renderLayoutTab()">' + [[0,'خودکار'],[1,'۱ ستون'],[2,'۲ ستون'],[3,'۳ ستون'],[4,'۴ ستون']].map(b => '<option value="' + b[0] + '"' + ((parseInt(t.cols) || 0) === b[0] ? ' selected' : '') + '>' + b[1] + '</option>').join('') + '</select></div>' +
+      '</div></div>' +
+      '<div class="tpl-checks">' +
+        '<label><input type="checkbox" ' + (t.subtitle ? 'checked' : '') + ' onchange="TL(' + i + ',\'subtitle\',this.checked)"> نمایش توضیح محصول</label>' +
+        '<label><input type="checkbox" ' + (t.tags ? 'checked' : '') + ' onchange="TL(' + i + ',\'tags\',this.checked)"> نمایش برچسب‌ها</label>' +
+        '<label><input type="checkbox" ' + (t.flat ? 'checked' : '') + ' onchange="TL(' + i + ',\'flat\',this.checked)"> کارت تخت (بدون سایه)</label>' +
+        '<label><input type="checkbox" ' + (t.visitor ? 'checked' : '') + ' onchange="TL(' + i + ',\'visitor\',this.checked);renderLayoutTab()"> قابل انتخاب برای مشتری</label>' +
+      '</div>' +
+      '<div class="row" style="margin-top:8px">' +
+        (t.id === L.defaultId ? '<span class="chip" style="background:var(--petrol);color:#fff">قالب پیش‌فرض</span>' : '<button class="btn ghost sm" onclick="setDefaultTpl(' + i + ')">انتخاب به‌عنوان پیش‌فرض</button>') +
+        '<button class="btn ghost sm" onclick="applyTplToCat(' + i + ')">اعمال روی دستهٔ فعلی</button>' +
+        '<span class="sp"></span>' +
+        '<button class="btn ghost sm" onclick="moveTpl(' + i + ',-1)">▲</button><button class="btn ghost sm" onclick="moveTpl(' + i + ',1)">▼</button>' +
+        '<button class="btn ghost sm" onclick="dupTpl(' + i + ')">⧉ کپی</button>' +
+        '<button class="btn danger sm" onclick="delTpl(' + i + ')">🗑 حذف</button>' +
+      '</div></div>';
+  }).join('');
+  h += '<div class="row"><button class="btn primary" onclick="addTpl()">＋ قالب جدید</button><button class="btn ghost" onclick="addBuiltinTpls()">افزودن قالب‌های آماده</button><button class="btn ghost" onclick="resetTpls()">بازنشانی به پیش‌فرض</button></div>';
+  box.innerHTML = h;
+}
+function TL(i, k, v){ S.layout.templates[i][k] = v; changed(); }
+function pickTplIcon(i){ openEmoji(e => { TL(i, 'icon', e); renderLayoutTab(); }); }
+function setDefaultTpl(i){ S.layout.defaultId = S.layout.templates[i].id; changed(); renderLayoutTab(); renderCatEdit(); }
+function applyTplToCat(i){ const c = curC(); if (!c) { toast('ابتدا یک دسته انتخاب کنید'); return; } c.layout = S.layout.templates[i].id; changed(); renderCatEdit(); toast('روی دستهٔ «' + c.category + '» اعمال شد'); }
+function addTpl(){ S.layout.templates.push({ id: 't' + Date.now().toString(36), name: 'قالب جدید', icon: '▦', base: 'grid', cols: 0, image: 'square', subtitle: true, tags: true, flat: false, visitor: true }); changed(); renderLayoutTab(); }
+function dupTpl(i){ const t = clone(S.layout.templates[i]); t.id = 't' + Date.now().toString(36); t.name += ' (کپی)'; S.layout.templates.splice(i + 1, 0, t); changed(); renderLayoutTab(); }
+function moveTpl(i, d){ const a = S.layout.templates, j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; changed(); renderLayoutTab(); }
+function delTpl(i){
+  const L = S.layout; if (L.templates.length < 2) { toast('حداقل یک قالب باید بماند'); return; }
+  const t = L.templates[i]; if (!confirm('قالب «' + t.name + '» حذف شود؟ دسته‌هایی که از آن استفاده می‌کنند به قالب پیش‌فرض برمی‌گردند.')) return;
+  L.templates.splice(i, 1);
+  if (L.defaultId === t.id) L.defaultId = L.templates[0].id;
+  S.menu.forEach(c => { if (c.layout === t.id) c.layout = ''; });
+  changed(); renderLayoutTab(); renderCatEdit();
+}
+function addBuiltinTpls(){
+  const have = new Set(S.layout.templates.map(t => t.id)); let n = 0;
+  BUILTIN_TEMPLATES.forEach(t => { if (!have.has(t.id)) { S.layout.templates.push(clone(t)); n++; } });
+  changed(); renderLayoutTab(); toast(n ? n + ' قالب آماده اضافه شد' : 'همهٔ قالب‌های آماده موجودند');
+}
+function resetTpls(){
+  if (!confirm('همهٔ قالب‌ها به پنج قالب پیش‌فرض برگردند؟ قالب‌های ساخته‌شدهٔ شما حذف می‌شوند.')) return;
+  S.layout = defaultLayout(); S.menu.forEach(c => { c.layout = ''; }); changed(); renderLayoutTab(); renderCatEdit();
+}
+
 /* ===================== ناوبری ===================== */
-function renderAll(){ renderMenuTab(); renderInfo(); renderBrand(); renderPubSummary(); schedulePreview(); }
+function renderAll(){ renderMenuTab(); renderInfo(); renderBrand(); renderLayoutTab(); renderPubSummary(); schedulePreview(); }
 function goTab(t){
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  ['menu','info','brand','publish','history','guide'].forEach(x => $('#t-' + x).classList.toggle('hide', x !== t));
+  ['menu','info','brand','layout','publish','history','guide'].forEach(x => $('#t-' + x).classList.toggle('hide', x !== t));
   if (t === 'publish') renderPubSummary();
   if (t === 'history') loadHistory();
   window.scrollTo({ top: 0 });
