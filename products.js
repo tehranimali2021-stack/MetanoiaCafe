@@ -174,7 +174,7 @@ window.menuData = [
   },
   {
     "category": "نوشیدنی های گرم",
-    "icon": "🫖",
+    "icon": "🍵",
     "image": "",
     "products": [
       {
@@ -552,7 +552,7 @@ window.menuData = [
   },
   {
     "category": "چای ها",
-    "icon": "🫖",
+    "icon": "☕",
     "image": "",
     "products": [
       {
@@ -764,7 +764,7 @@ window.menuData = [
   },
   {
     "category": "نوشیدنی های متفرقه",
-    "icon": "🧋",
+    "icon": "🍶",
     "image": "",
     "products": [
       {
@@ -818,6 +818,74 @@ window.menuData = [
     ]
   }
 ];
+
+/* ===== قالب‌های چیدمان منو ===== */
+window.menuLayout = {
+  "defaultId": "grid",
+  "allowSwitch": false,
+  "templates": [
+    {
+      "id": "grid",
+      "name": "کارت‌های شبکه‌ای",
+      "icon": "⭐",
+      "base": "grid",
+      "cols": 0,
+      "image": "square",
+      "subtitle": true,
+      "tags": true,
+      "flat": false,
+      "visitor": true
+    },
+    {
+      "id": "list",
+      "name": "لیست با عکس کوچک",
+      "icon": "☰",
+      "base": "list",
+      "cols": 0,
+      "image": "tall",
+      "subtitle": true,
+      "tags": true,
+      "flat": false,
+      "visitor": true
+    },
+    {
+      "id": "large",
+      "name": "کارت بزرگ",
+      "icon": "🖼",
+      "base": "large",
+      "cols": 0,
+      "image": "tall",
+      "subtitle": true,
+      "tags": true,
+      "flat": false,
+      "visitor": true
+    },
+    {
+      "id": "compact",
+      "name": "منوی متنی (بدون عکس)",
+      "icon": "📜",
+      "base": "compact",
+      "cols": 0,
+      "image": "none",
+      "subtitle": true,
+      "tags": true,
+      "flat": false,
+      "visitor": true
+    },
+    {
+      "id": "mini",
+      "name": "کاشی کوچک",
+      "icon": "▪",
+      "base": "grid",
+      "cols": 3,
+      "image": "square",
+      "subtitle": false,
+      "tags": false,
+      "flat": false,
+      "visitor": true
+    }
+  ]
+};
 
 /* ===== اطلاعات کافه ===== */
 window.cafeInfo = {
