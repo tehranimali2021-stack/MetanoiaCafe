@@ -233,6 +233,7 @@ details.bulk summary{cursor:pointer;font-weight:700;color:var(--petrol)}
   <button class="tab" data-t="info">📍 اطلاعات کافه</button>
   <button class="tab" data-t="brand">🏷 برند و لوگو</button>
   <button class="tab" data-t="layout">🎨 قالب‌های چیدمان</button>
+  <button class="tab" data-t="club">🎖 باشگاه مشتریان</button>
   <button class="tab" data-t="publish">🚀 انتشار</button>
   <button class="tab" data-t="history">📜 تاریخچه</button>
   <button class="tab" data-t="guide">📖 راهنما</button>
@@ -324,6 +325,11 @@ details.bulk summary{cursor:pointer;font-weight:700;color:var(--petrol)}
       <div id="layoutBox"></div>
     </section>
 
+    <!-- ===== باشگاه مشتریان ===== -->
+    <section id="t-club" class="hide">
+      <div id="clubBox"></div>
+    </section>
+
     <!-- ===== انتشار ===== -->
     <section id="t-publish" class="hide">
       <div class="grid2">
@@ -380,6 +386,7 @@ details.bulk summary{cursor:pointer;font-weight:700;color:var(--petrol)}
         <li>زیرمجموعه‌ها: در هر محصول نام زیرمجموعه را بنویسید؛ محصولاتِ هم‌نام زیر یک عنوان گروه می‌شوند.</li>
         <li>تصاویر هنگام انتخاب خودکار کوچک و بهینه می‌شوند.</li>
         <li>تب «قالب‌های چیدمان»: قالب پیش‌فرض منو را انتخاب یا قالب تازه بسازید؛ برای هر دسته هم می‌توانید قالب جدا بگذارید. می‌توانید به مشتری هم اجازه دهید چیدمان را عوض کند.</li>
+        <li>تب «باشگاه مشتریان»: فعال/غیرفعال‌سازی باشگاه، پیشوند شمارهٔ فاکتور، امتیاز و سطح‌ها، مالیات و خدمات، شمارهٔ واتساپ دریافت سفارش و مراحل خودکار سفارش.</li>
         <li>آیکون هر دسته و تا ۵ آیکون کنار نام هر محصول را با انتخابگر ایموجی اضافه یا حذف کنید. لیست ایموجی‌های خودتان هم قابل ویرایش است.</li>
         <li>با هر انتشار، نسخهٔ <span class="mono">sw.js</span> خودکار یک واحد بالا می‌رود؛ دیگر نیازی به تغییر دستی نیست.</li>
         <li>پیش‌نمایش زنده (دکمهٔ بالای صفحه) منو را همان‌طور که مشتری می‌بیند و با تغییراتِ ذخیره‌نشدهٔ شما نشان می‌دهد.</li>
@@ -448,6 +455,26 @@ function normLayout(l){
   }));
   return { defaultId: t.some(x => x.id === l.defaultId) ? l.defaultId : t[0].id, allowSwitch: !!l.allowSwitch, templates: t };
 }
+const DEFAULT_CLUB = {
+  enabled: true, name: 'باشگاه مشتریان', welcome: 'به باشگاه مشتریان خوش آمدید ☕', invoicePrefix: 'MC',
+  pointsPerAmount: 10000,
+  levels: [{ name: 'برنزی', icon: '🥉', min: 0, discount: 0 }, { name: 'نقره‌ای', icon: '🥈', min: 50, discount: 3 }, { name: 'طلایی', icon: '🥇', min: 150, discount: 5 }],
+  taxPercent: 0, servicePercent: 0, askTable: true, whatsapp: '', autoProgress: false, stageMinutes: [2, 5], sound: true
+};
+const defaultClub = () => JSON.parse(JSON.stringify(DEFAULT_CLUB));
+function normClub(c){
+  const d = defaultClub();
+  if (!c || typeof c !== 'object') return d;
+  const o = Object.assign(d, JSON.parse(JSON.stringify(c)));
+  o.enabled = o.enabled !== false; o.askTable = o.askTable !== false; o.autoProgress = !!o.autoProgress; o.sound = o.sound !== false;
+  o.name = String(o.name || DEFAULT_CLUB.name); o.welcome = String(o.welcome || ''); o.whatsapp = String(o.whatsapp || '');
+  o.invoicePrefix = String(o.invoicePrefix || 'MC').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6) || 'MC';
+  o.pointsPerAmount = Math.max(1, parseInt(o.pointsPerAmount) || 10000);
+  o.taxPercent = Math.max(0, +o.taxPercent || 0); o.servicePercent = Math.max(0, +o.servicePercent || 0);
+  o.levels = (Array.isArray(c.levels) && c.levels.length ? c.levels : DEFAULT_CLUB.levels).map(l => ({ name: String(l.name || 'سطح'), icon: typeof l.icon === 'string' ? l.icon : '🏅', min: Math.max(0, +l.min || 0), discount: Math.min(100, Math.max(0, +l.discount || 0)) }));
+  o.stageMinutes = Array.isArray(c.stageMinutes) && c.stageMinutes.length >= 2 ? c.stageMinutes.slice(0, 2).map(x => Math.max(0.1, +x || 1)) : [2, 5];
+  return o;
+}
 const PRESET_EMOJI = {
   'نوشیدنی': ['☕','🫖','🍵','🥤','🧋','🧃','🥛','🍹','🍸','🍷','🍺','🧉','🍶'],
   'شیرینی و دسر': ['🍰','🧁','🍩','🍪','🍫','🍬','🍦','🍨','🍧','🥮','🍮','🥧','🍯','🥞','🧇'],
@@ -470,7 +497,7 @@ function fromB64(b64){ const bin=atob(b64.replace(/\s/g,'')); return new TextDec
 function imgSrc(p){ return pending[p] ? pending[p].dataUrl : (p || ''); }
 
 /* ===================== وضعیت ===================== */
-let S = { menu:[], info:{}, brand:{}, layout: defaultLayout() };
+let S = { menu:[], info:{}, brand:{}, layout: defaultLayout(), club: defaultClub() };
 let manifest = null;
 let ORIG = '';
 let pending = {};          // path -> {dataUrl, mime}
@@ -478,7 +505,7 @@ let curCat = 0, curSub = null;
 let cfg = { repo: DEFAULT_REPO, token: '' };
 let repoImages = null;
 
-const snapshot = () => JSON.stringify({menu:S.menu, info:S.info, brand:S.brand, layout:S.layout});
+const snapshot = () => JSON.stringify({menu:S.menu, info:S.info, brand:S.brand, layout:S.layout, club:S.club});
 const isDirty = () => snapshot() !== ORIG || Object.keys(usedPending()).length > 0;
 function usedPending(){
   const used = new Set(allImagePaths());
@@ -524,7 +551,7 @@ function offerDraft(){
   b.className = 'banner';
   b.innerHTML = '<span>📝 یک پیش‌نویس ذخیره‌نشده از ' + esc(new Date(d.ts).toLocaleString('fa-IR')) + ' پیدا شد.</span><button class="btn sm primary" id="drOk">بازیابی</button><button class="btn sm ghost" id="drNo">حذف پیش‌نویس</button>';
   $('#banners').appendChild(b);
-  b.querySelector('#drOk').onclick = () => { S = d.state; if (!S.layout) S.layout = defaultLayout(); pending = d.pending || {}; curCat = 0; curSub = null; renderAll(); updateStatus(); b.remove(); toast('پیش‌نویس بازیابی شد'); };
+  b.querySelector('#drOk').onclick = () => { S = d.state; if (!S.layout) S.layout = defaultLayout(); if (!S.club) S.club = defaultClub(); pending = d.pending || {}; curCat = 0; curSub = null; renderAll(); updateStatus(); b.remove(); toast('پیش‌نویس بازیابی شد'); };
   b.querySelector('#drNo').onclick = () => { localStorage.removeItem('mx_draft'); b.remove(); };
 }
 
@@ -549,7 +576,7 @@ function normalizeState(w){
   menu.forEach(c => { if (c.layout) { /* اعتبار بعد از نرمال‌سازی قالب‌ها بررسی می‌شود */ } });
   const layout = normLayout(w.menuLayout ? clone(w.menuLayout) : null);
   menu.forEach(c => { if (c.layout && !layout.templates.some(t => t.id === c.layout)) c.layout = ''; });
-  return { menu, info, brand, layout };
+  return { menu, info, brand, layout, club: normClub(w.clubSettings) };
 }
 async function ghFile(path){
   const r = await gh('/contents/' + path);
@@ -691,8 +718,9 @@ function cleanLayout(){
   const L = normLayout(clone(S.layout));
   return L;
 }
+function cleanClub(){ return normClub(JSON.parse(JSON.stringify(S.club))); }
 function genProducts(m){
-  return 'window.menuData = ' + JSON.stringify(cleanMenu(m), null, 2) + ';\n\n/* ===== قالب‌های چیدمان منو ===== */\nwindow.menuLayout = ' + JSON.stringify(cleanLayout(), null, 2) + ';\n\n/* ===== اطلاعات کافه ===== */\nwindow.cafeInfo = ' + JSON.stringify(cleanInfo(m), null, 4) + ';\n';
+  return 'window.menuData = ' + JSON.stringify(cleanMenu(m), null, 2) + ';\n\n/* ===== قالب‌های چیدمان منو ===== */\nwindow.menuLayout = ' + JSON.stringify(cleanLayout(), null, 2) + ';\n\n/* ===== تنظیمات باشگاه مشتریان ===== */\nwindow.clubSettings = ' + JSON.stringify(cleanClub(), null, 2) + ';\n\n/* ===== اطلاعات کافه ===== */\nwindow.cafeInfo = ' + JSON.stringify(cleanInfo(m), null, 4) + ';\n';
 }
 function genBrand(m){
   return '/* =====================================================\n   brand.js — تنظیمات لوگو و برند کافه\n   (این فایل توسط پنل مدیریت تولید می‌شود)\n   ===================================================== */\nwindow.cafeBrand = ' + JSON.stringify(cleanBrand(m), null, 4) + ';\n';
@@ -720,6 +748,8 @@ async function bumpedSw(){
 /* ===================== اعتبارسنجی ===================== */
 function validate(){
   const errs = [], names = new Set();
+  if (S.club.whatsapp && digits(S.club.whatsapp).length < 10) errs.push('شمارهٔ واتساپ باشگاه معتبر نیست.');
+  if (S.club.levels.some(l => !String(l.name || '').trim())) errs.push('نام همهٔ سطوح باشگاه را وارد کنید.');
   const ids = new Set();
   S.layout.templates.forEach((t, i) => {
     if (!String(t.name || '').trim()) errs.push('قالب شمارهٔ ' + (i+1) + ' نام ندارد.');
@@ -782,6 +812,10 @@ function computeDiff(){
     ol.forEach(t => { if (!nn.has(t.id)) L.push('🎨 حذف قالب «' + t.name + '»'); });
     if (o.layout && o.layout.defaultId !== n.layout.defaultId) L.push('🎨 قالب پیش‌فرض منو تغییر کرد');
     if (o.layout && !!o.layout.allowSwitch !== !!n.layout.allowSwitch) L.push('🎨 انتخاب چیدمان توسط مشتری: ' + (n.layout.allowSwitch ? 'فعال' : 'غیرفعال'));
+  }
+  if (JSON.stringify(o.club) !== JSON.stringify(n.club)) {
+    const oc = o.club || {}, ch = [...new Set([...Object.keys(oc), ...Object.keys(n.club)])].filter(k => JSON.stringify(oc[k]) !== JSON.stringify(n.club[k]));
+    if (ch.length) L.push('🎖 تنظیمات باشگاه: ' + ch.join('، '));
   }
   const pi = Object.keys(usedPending()).length; if (pi) L.push('🖼 ' + pi + ' تصویر جدید');
   return L;
@@ -881,7 +915,7 @@ async function restoreVersion(sha){
     const w = evalData(fromB64(a.content));
     const bw = b ? evalData(fromB64(b.content)) : {};
     const ns = normalizeState(w);
-    S.menu = ns.menu; S.info = ns.info; S.layout = ns.layout;
+    S.menu = ns.menu; S.info = ns.info; S.layout = ns.layout; S.club = ns.club;
     if (bw.cafeBrand) S.brand = Object.assign({}, S.brand, clone(bw.cafeBrand));
     curCat = 0; curSub = null;
     renderAll(); changed(); goTab('menu');
@@ -914,7 +948,7 @@ async function refreshPreview(){
   const base = location.href.replace(/[^\/]*([?#].*)?$/, '');
   const cat = curC() ? curC().category.trim() : '';
   const html = indexHtml
-    .replace('<head>', () => '<head><base href="' + base + '">')
+    .replace('<head>', () => '<head><base href="' + base + '">' + SO + 'window.__MC_PREVIEW=true' + SC)
     .replace(SO.slice(0, -1) + ' src="products.js">' + SC, () => SO + safe(genProducts(m)) + SC)
     .replace(SO.slice(0, -1) + ' src="brand.js">' + SC, () => SO + safe(genBrand(m)) + SC)
     .replace("if ('serviceWorker' in navigator)", 'if (false)');
@@ -1325,11 +1359,50 @@ function resetTpls(){
   S.layout = defaultLayout(); S.menu.forEach(c => { c.layout = ''; }); changed(); renderLayoutTab(); renderCatEdit();
 }
 
+/* ===================== باشگاه مشتریان ===================== */
+function CL(k, v){ S.club[k] = v; changed(); }
+function renderClubTab(){
+  const box = $('#clubBox'); if (!box) return;
+  const c = S.club;
+  const chk = (k, label) => '<label class="sw" style="padding:6px 0"><input type="checkbox" ' + (c[k] ? 'checked' : '') + ' onchange="CL(\'' + k + '\',this.checked);renderClubTab()"> ' + label + '</label>';
+  let h = '<div class="banner" style="margin-top:0">ℹ️ اطلاعات و سفارش‌های مشتریان روی گوشی/دستگاه خودِ مشتری ذخیره می‌شود (سایت سرور ندارد). برای اینکه کافه سفارش‌ها را دریافت کند، شمارهٔ واتساپ را وارد کنید تا مشتری بتواند سفارش را برای کافه بفرستد.</div>';
+  h += chk('enabled', '<b>فعال‌سازی باشگاه مشتریان و سبد سفارش در منو</b>');
+  h += '<div class="grid2" style="margin-top:8px">' +
+    '<div><label class="f">عنوان باشگاه</label><input type="text" value="' + esc(c.name) + '" oninput="CL(\'name\',this.value)"></div>' +
+    '<div><label class="f">پیشوند شمارهٔ فاکتور (حروف انگلیسی، حداکثر ۶)</label><input type="text" class="ltr" value="' + esc(c.invoicePrefix) + '" maxlength="6" oninput="CL(\'invoicePrefix\',this.value.replace(/[^A-Za-z0-9]/g,\'\').toUpperCase())"></div>' +
+    '<div style="grid-column:1/-1"><label class="f">پیام خوش‌آمدگویی</label><input type="text" value="' + esc(c.welcome) + '" oninput="CL(\'welcome\',this.value)"></div>' +
+    '<div><label class="f">هر چند تومان خرید = ۱ امتیاز</label><input type="text" class="ltr" inputmode="numeric" value="' + esc(c.pointsPerAmount) + '" oninput="CL(\'pointsPerAmount\',parseInt(digits(this.value))||0)"></div>' +
+    '<div><label class="f">شمارهٔ واتساپ دریافت سفارش (اختیاری)</label><input type="text" class="ltr" inputmode="tel" placeholder="09121234567" value="' + esc(c.whatsapp) + '" oninput="CL(\'whatsapp\',this.value)"></div>' +
+    '<div><label class="f">مالیات (٪)</label><input type="text" class="ltr" inputmode="decimal" value="' + esc(c.taxPercent) + '" oninput="CL(\'taxPercent\',parseFloat(fa2en(this.value))||0)"></div>' +
+    '<div><label class="f">هزینهٔ خدمات (٪)</label><input type="text" class="ltr" inputmode="decimal" value="' + esc(c.servicePercent) + '" oninput="CL(\'servicePercent\',parseFloat(fa2en(this.value))||0)"></div>' +
+  '</div>';
+  h += '<div style="margin-top:6px">' + chk('askTable', 'پرسیدن شمارهٔ میز / انتخاب «سر میز یا بیرون‌بر» هنگام ثبت سفارش') + chk('sound', 'پخش صدای اعلان هنگام ثبت سفارش') + '</div>';
+  h += '<h2 class="sec">سطوح باشگاه</h2><p class="hint">مشتری با هر خرید تحویل‌شده امتیاز می‌گیرد و با رسیدن به حداقل امتیاز هر سطح، تخفیف دائمی همان سطح را دریافت می‌کند. سطح اول معمولاً از ۰ امتیاز شروع می‌شود.</p>';
+  h += c.levels.map((l, i) => '<div class="tpl" style="padding:10px"><div class="row" style="align-items:flex-end">' +
+    '<div><label class="f">آیکون</label><button type="button" class="cat-icon-btn" style="height:40px" onclick="pickLvlIcon(' + i + ')">' + (esc(l.icon) || '＋') + '</button></div>' +
+    '<div style="flex:1;min-width:120px"><label class="f">نام سطح</label><input type="text" value="' + esc(l.name) + '" oninput="LV(' + i + ',\'name\',this.value)"></div>' +
+    '<div style="width:110px"><label class="f">حداقل امتیاز</label><input type="text" class="ltr" inputmode="numeric" value="' + esc(l.min) + '" oninput="LV(' + i + ',\'min\',parseInt(digits(this.value))||0)"></div>' +
+    '<div style="width:100px"><label class="f">تخفیف (٪)</label><input type="text" class="ltr" inputmode="decimal" value="' + esc(l.discount) + '" oninput="LV(' + i + ',\'discount\',Math.min(100,parseFloat(fa2en(this.value))||0))"></div>' +
+    '<button class="btn danger sm" onclick="delLvl(' + i + ')">🗑</button></div></div>').join('');
+  h += '<div class="row"><button class="btn ghost sm" onclick="addLvl()">＋ سطح جدید</button></div>';
+  h += '<h2 class="sec">مراحل سفارش</h2>' + chk('autoProgress', 'پیشرفت خودکار مراحل بر اساس زمان (نمایشی)');
+  h += '<p class="hint">چون سایت سرور ندارد، وضعیت سفارش به‌صورت خودکار و فقط روی دستگاه مشتری با زمان‌سنج جلو می‌رود: «ثبت شد» ← «در حال آماده‌سازی» ← «آماده تحویل». مرحلهٔ آخر («تحویل شد») را مشتری با دکمهٔ «تحویل گرفتم» می‌زند. اگر خاموش باشد، مشتری فقط می‌تواند سفارش را لغو یا تحویل‌گرفته ثبت کند.</p>';
+  if (c.autoProgress) h += '<div class="grid2"><div><label class="f">دقیقه تا «در حال آماده‌سازی»</label><input type="text" class="ltr" inputmode="decimal" value="' + esc(c.stageMinutes[0]) + '" oninput="SM(0,this.value)"></div><div><label class="f">دقیقه بعد تا «آماده تحویل»</label><input type="text" class="ltr" inputmode="decimal" value="' + esc(c.stageMinutes[1]) + '" oninput="SM(1,this.value)"></div></div>';
+  h += '<div class="row" style="margin-top:14px"><button class="btn ghost sm" onclick="if(!pvOn)pvToggle()">📱 باز کردن پیش‌نمایش زنده</button><button class="btn ghost sm" onclick="resetClub()">بازنشانی تنظیمات باشگاه</button></div>';
+  box.innerHTML = h;
+}
+function LV(i, k, v){ S.club.levels[i][k] = v; changed(); }
+function SM(i, v){ S.club.stageMinutes[i] = Math.max(0.1, parseFloat(fa2en(v)) || 1); changed(); }
+function pickLvlIcon(i){ openEmoji(e => { LV(i, 'icon', e); renderClubTab(); }); }
+function addLvl(){ const l = S.club.levels, mx = l.reduce((a, x) => Math.max(a, x.min), 0); l.push({ name: 'سطح جدید', icon: '🏅', min: mx + 100, discount: 0 }); changed(); renderClubTab(); }
+function delLvl(i){ if (S.club.levels.length < 2) { toast('حداقل یک سطح لازم است'); return; } S.club.levels.splice(i, 1); changed(); renderClubTab(); }
+function resetClub(){ if (!confirm('تنظیمات باشگاه به حالت پیش‌فرض برگردد؟')) return; S.club = defaultClub(); changed(); renderClubTab(); }
+
 /* ===================== ناوبری ===================== */
-function renderAll(){ renderMenuTab(); renderInfo(); renderBrand(); renderLayoutTab(); renderPubSummary(); schedulePreview(); }
+function renderAll(){ renderMenuTab(); renderInfo(); renderBrand(); renderLayoutTab(); renderClubTab(); renderPubSummary(); schedulePreview(); }
 function goTab(t){
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  ['menu','info','brand','layout','publish','history','guide'].forEach(x => $('#t-' + x).classList.toggle('hide', x !== t));
+  ['menu','info','brand','layout','club','publish','history','guide'].forEach(x => $('#t-' + x).classList.toggle('hide', x !== t));
   if (t === 'publish') renderPubSummary();
   if (t === 'history') loadHistory();
   window.scrollTo({ top: 0 });

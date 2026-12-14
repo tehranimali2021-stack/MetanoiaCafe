@@ -1,6 +1,6 @@
 /* ===== Service Worker — کافه متانویا =====
    نسخه را در هر انتشار جدید بالا ببرید تا کش قدیمی پاک شود. */
-const VERSION = 'v1.13.1';
+const VERSION = 'v1.14.0';
 const STATIC_CACHE = `metanoia-static-${VERSION}`;
 const RUNTIME_CACHE = `metanoia-runtime-${VERSION}`;
 const IMAGE_CACHE = `metanoia-images-${VERSION}`;
@@ -11,6 +11,8 @@ const PRECACHE = [
     './index.html',
     './style.css',
     './products.js',
+    './club.js',
+    './club.css',
     './brand.js',        // افزوده شد: اطلاعات برند و menuUrl برای ساخت QR
     './manifest.json',
     './icon.svg'
@@ -134,7 +136,8 @@ self.addEventListener('fetch', (event) => {
 
     // ۲) داده محصولات و برند → شبکه‌اول (حساس به تغییر قیمت و اطلاعات کافه)
     if (sameOrigin && (url.pathname.endsWith('products.js') ||
-                       url.pathname.endsWith('brand.js'))) {
+                       url.pathname.endsWith('brand.js') ||
+                       url.pathname.endsWith('club.js'))) {
         event.respondWith(networkFirst(req, RUNTIME_CACHE, 3500));
         return;
     }
