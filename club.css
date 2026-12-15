@@ -330,3 +330,33 @@ bdi { unicode-bidi: isolate; direction: ltr; }
     .cl-inv-meta { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .cl-steam path, .cl-step.cur .cl-dot { animation: none; } }
+
+/* ---------- هدر موبایل: جلوگیری از افتادن دکمه‌ها روی لوگو ---------- */
+@media (max-width: 640px) {
+    .header-actions {
+        position: static; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+        padding: 8px 8px 0; margin: 0;
+    }
+    .header-actions + header { margin-top: 12px; }
+    .header-actions .header-btn { padding: 7px 12px; font-size: .78rem; white-space: nowrap; }
+}
+@media (max-width: 360px) {
+    .header-actions .header-btn { padding: 6px 9px; font-size: .72rem; }
+}
+@media print { .header-actions { display: none !important; } }
+
+/* ---------- کارت باشگاه ---------- */
+.cl-cardbox img, .cl-archive img {
+    display: block; width: 100%; height: auto; aspect-ratio: 1000 / 630; border-radius: 18px;
+    background: linear-gradient(110deg, var(--cl-kraft) 30%, var(--cl-paper) 50%, var(--cl-kraft) 70%); background-size: 200% 100%;
+    animation: cl-shine 1.4s linear infinite; box-shadow: 0 10px 26px rgba(40, 22, 10, .35);
+}
+.cl-cardbox img[src], .cl-archive img[src] { animation: none; }
+@keyframes cl-shine { to { background-position: -200% 0; } }
+.cl-cardnote { margin: 10px 2px 0; font-size: .88rem; line-height: 1.9; }
+.cl-archive { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.cl-archive figure { margin: 0; }
+.cl-archive figcaption { font-size: .78rem; color: var(--text-muted); padding: 6px 2px; line-height: 1.8; }
+.cl-line-item.free { background: linear-gradient(90deg, rgba(240, 201, 138, .25), transparent); border-radius: 10px; padding-inline: 8px; }
+.cl-line-item.free em { color: var(--cl-ok); font-weight: 700; }
+.cl-qty-x { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--cl-kraft); color: var(--cl-red); cursor: pointer; }
