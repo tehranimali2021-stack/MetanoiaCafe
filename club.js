@@ -10,6 +10,157 @@
 (function () {
     'use strict';
 
+    /*SHARED_BEGIN*/
+    /* مشترک بین club.js و پنل مدیریت (توسط build.py درج می‌شود) */
+    var MCS = (function () {
+        var actx = null;
+        var SOUND_LIST = [
+            ['chime', 'آبشاری ملایم'], ['bell', 'زنگ سرویس'], ['ding', 'دینگ‌دانگ'],
+            ['pop', 'قطره (کوتاه)'], ['door', 'زنگ در کافه'], ['fanfare', 'شاد و پرانرژی'],
+            ['custom', 'فایل صوتی دلخواه'], ['none', 'بی‌صدا']
+        ];
+        function ac() {
+            var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+            actx = actx || new AC(); if (actx.state === 'suspended') actx.resume();
+            return actx;
+        }
+        function tone(a, f, t, d, type, g, partials) {
+            (partials || [[1, 1]]).forEach(function (p) {
+                var o = a.createOscillator(), n = a.createGain();
+                o.type = type || 'sine'; o.frequency.value = f * p[0];
+                n.gain.setValueAtTime(0.0001, t);
+                n.gain.exponentialRampToValueAtTime(Math.max(0.0002, g * p[1]), t + 0.025);
+                n.gain.exponentialRampToValueAtTime(0.0001, t + d);
+                o.connect(n); n.connect(a.destination); o.start(t); o.stop(t + d + 0.05);
+            });
+        }
+        function playSound(type, vol, file) {
+            try {
+                vol = Math.min(1, Math.max(0, vol == null ? 0.7 : +vol));
+                if (type === 'none' || vol === 0) return;
+                if (type === 'custom') {
+                    if (!file) return;
+                    var au = new Audio(file); au.volume = vol; var pr = au.play(); if (pr && pr.catch) pr.catch(function () {}); return;
+                }
+                var a = ac(); if (!a) return; var t = a.currentTime, g = 0.32 * vol;
+                if (type === 'bell') tone(a, 1174.66, t, 1.5, 'sine', g, [[1, 1], [2.76, .45], [5.4, .22]]);
+                else if (type === 'ding') { tone(a, 783.99, t, .55, 'sine', g, [[1, 1], [2, .3]]); tone(a, 659.25, t + .33, .9, 'sine', g, [[1, 1], [2, .3]]); }
+                else if (type === 'pop') {
+                    var o = a.createOscillator(), n = a.createGain(); o.type = 'sine';
+                    o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(320, t + .13);
+                    n.gain.setValueAtTime(g * 1.2, t); n.gain.exponentialRampToValueAtTime(0.0001, t + .18);
+                    o.connect(n); n.connect(a.destination); o.start(t); o.stop(t + .2);
+                }
+                else if (type === 'door') { tone(a, 1760, t, .45, 'triangle', g * .8, [[1, 1], [2.76, .35]]); tone(a, 1760, t + .24, .6, 'triangle', g * .8, [[1, 1], [2.76, .35]]); }
+                else if (type === 'fanfare') { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) { tone(a, f, t + i * .09, i === 4 ? .7 : .28, 'triangle', g, [[1, 1], [2, .25]]); }); }
+                else { [659.25, 783.99, 1046.5].forEach(function (f, i) { tone(a, f, t + i * .16, .55, 'sine', g * .75); }); }
+            } catch (e) { /* ignore */ }
+        }
+
+        var THEMES = {
+            coffee: { name: 'قهوه‌ای', a: '#4a2c1d', b: '#9a6a45', gold: '#F0C98A' },
+            forest: { name: 'سبز تیره', a: '#10342a', b: '#2f7a5a', gold: '#F0D9A0' },
+            petrol: { name: 'آبی نفتی', a: '#0c2c36', b: '#2a7a8c', gold: '#F2D49B' },
+            noir: { name: 'مشکی و طلایی', a: '#151515', b: '#3b3b3b', gold: '#D8B56A' }
+        };
+        var logos = {};
+        function loadLogo(src, cb) {
+            if (!src) return cb(null);
+            if (logos[src] !== undefined) return cb(logos[src]);
+            var im = new Image(), done = false;
+            var fin = function (v) { if (done) return; done = true; logos[src] = v; cb(v); };
+            im.onload = function () { fin(im); }; im.onerror = function () { fin(null); };
+            setTimeout(function () { fin(null); }, 2500);
+            im.src = src;
+        }
+        function fa(n) { return String(n).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d]; }); }
+        function rr(c, x, y, w, h, r) {
+            c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+            c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+        }
+        /* o: {theme,title,brand,logo,name,no,slots,count,rewardText,full,used} */
+        function drawCard(o, cb) {
+            var go = function (logo) {
+                var W = 1000, H = 630, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+                var c = cv.getContext('2d'), T = THEMES[o.theme] || THEMES.coffee;
+                var F = 'Vazirmatn, Tahoma, "Segoe UI", sans-serif';
+                var slots = Math.max(2, o.slots || 10), count = Math.min(slots, o.count || 0);
+                c.save(); rr(c, 0, 0, W, H, 44); c.clip();
+                var g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, T.a); g.addColorStop(1, T.b);
+                c.fillStyle = g; c.fillRect(0, 0, W, H);
+                c.globalAlpha = .06; c.fillStyle = '#fff';
+                for (var i = 0; i < 6; i++) { c.beginPath(); c.arc(100 + i * 180, -10 + (i % 2) * 50, 110, 0, 7); c.fill(); }
+                c.globalAlpha = 1;
+                if (logo) { c.save(); c.globalAlpha = .09; c.shadowColor = '#000'; c.shadowBlur = 8; c.drawImage(logo, 470, 140, 460, 460); c.restore(); }
+                c.textBaseline = 'alphabetic';
+                /* سربرگ */
+                if (logo) {
+                    c.save(); c.beginPath(); c.arc(895, 85, 46, 0, 7); c.closePath(); c.fillStyle = 'rgba(255,255,255,.92)'; c.fill(); c.clip();
+                    c.drawImage(logo, 855, 45, 80, 80); c.restore();
+                    c.beginPath(); c.arc(895, 85, 46, 0, 7); c.lineWidth = 4; c.strokeStyle = T.gold; c.stroke();
+                }
+                c.direction = 'rtl'; c.textAlign = 'right';
+                c.fillStyle = '#fff'; c.font = '700 46px ' + F; c.fillText(o.brand || '', logo ? 830 : 940, 82);
+                c.fillStyle = T.gold; c.font = '400 28px ' + F; c.fillText(o.title || '', logo ? 830 : 940, 122);
+                c.textAlign = 'left'; c.fillStyle = T.gold; c.font = '700 54px ' + F; c.fillText(fa(count) + ' از ' + fa(slots), 60, 100);
+                /* خانه‌ها */
+                var cols = Math.ceil(slots / 2), step = (W - 140) / cols, r = Math.min(62, step * .4);
+                var rows = slots > cols ? [330, 330 + Math.min(150, r * 2 + 28)] : [380];
+                for (var s = 0; s < slots; s++) {
+                    var row = Math.floor(s / cols), col = s % cols;
+                    var cx = (W - 70) - step * (col + .5), cy = rows[row];
+                    if (s < count) {
+                        c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 14; c.shadowOffsetY = 5;
+                        var rg = c.createRadialGradient(cx - r * .3, cy - r * .3, r * .1, cx, cy, r);
+                        rg.addColorStop(0, '#fff6dc'); rg.addColorStop(1, T.gold);
+                        c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fillStyle = rg; c.fill(); c.restore();
+                        c.beginPath(); c.arc(cx, cy, r, 0, 7); c.lineWidth = 5; c.strokeStyle = 'rgba(255,255,255,.7)'; c.stroke();
+                        if (logo) {
+                            c.save(); c.beginPath(); c.arc(cx, cy, r * .78, 0, 7); c.clip();
+                            c.globalAlpha = .96; c.drawImage(logo, cx - r * .78, cy - r * .78, r * 1.56, r * 1.56); c.restore();
+                            c.beginPath(); c.arc(cx, cy, r * .78, 0, 7); c.lineWidth = 3; c.strokeStyle = 'rgba(80,50,20,.35)'; c.stroke();
+                        } else { c.textAlign = 'center'; c.font = (r * 1.1) + 'px ' + F; c.fillStyle = '#6E4530'; c.fillText('☕', cx, cy + r * .38); }
+                    } else {
+                        c.save(); c.setLineDash([9, 9]); c.beginPath(); c.arc(cx, cy, r, 0, 7);
+                        c.lineWidth = 4; c.strokeStyle = s === slots - 1 ? T.gold : 'rgba(255,255,255,.4)'; c.stroke(); c.restore();
+                        c.textAlign = 'center'; c.direction = 'rtl';
+                        if (s === slots - 1) { c.font = (r * 1.0) + 'px ' + F; c.fillStyle = '#fff'; c.fillText('🎁', cx, cy + r * .34); }
+                        else { c.font = '700 ' + (r * .8) + 'px ' + F; c.fillStyle = 'rgba(255,255,255,.35)'; c.fillText(fa(s + 1), cx, cy + r * .28); }
+                    }
+                }
+                /* پایین کارت */
+                c.direction = 'rtl'; c.textAlign = 'right'; c.fillStyle = '#fff'; c.font = '700 40px ' + F; c.fillText(o.name || '', 940, 585);
+                c.direction = 'ltr'; c.textAlign = 'left'; c.fillStyle = T.gold; c.font = '600 28px Consolas, monospace'; c.fillText(o.no || '', 60, 585);
+                /* روبان جایزه */
+                if (o.full && !o.used) {
+                    c.save(); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 16;
+                    rr(c, 110, 165, 780, 66, 33); c.fillStyle = T.gold; c.fill(); c.restore();
+                    c.direction = 'rtl'; c.textAlign = 'center'; c.fillStyle = '#3a2314'; c.font = '700 33px ' + F;
+                    c.fillText('🎁 یک ' + (o.rewardText || 'محصول') + ' رایگان دارید', 500, 209);
+                }
+                if (o.used) {
+                    c.save(); c.translate(500, 300); c.rotate(-.2); c.globalAlpha = .92;
+                    rr(c, -250, -60, 500, 120, 20); c.fillStyle = 'rgba(0,0,0,.35)'; c.fill();
+                    c.lineWidth = 8; c.strokeStyle = '#ffd98a'; c.stroke();
+                    c.direction = 'rtl'; c.textAlign = 'center'; c.fillStyle = '#ffd98a'; c.font = '700 64px ' + F; c.fillText('✓ استفاده شد', 0, 22);
+                    c.restore();
+                }
+                c.restore();
+                c.lineWidth = 6; c.strokeStyle = 'rgba(255,255,255,.18)'; rr(c, 3, 3, W - 6, H - 6, 42); c.stroke();
+                cb(cv.toDataURL('image/png'));
+            };
+            var withFont = function () { loadLogo(o.logo, go); };
+            try {
+                if (document.fonts && document.fonts.load) {
+                    var done = false, t = setTimeout(function () { if (!done) { done = true; withFont(); } }, 1200);
+                    document.fonts.load('700 40px Vazirmatn').then(function () { if (!done) { done = true; clearTimeout(t); withFont(); } }, function () { if (!done) { done = true; clearTimeout(t); withFont(); } });
+                } else withFont();
+            } catch (e) { withFont(); }
+        }
+        return { SOUND_LIST: SOUND_LIST, THEMES: THEMES, playSound: playSound, drawCard: drawCard };
+    })();
+    /*SHARED_END*/
+
     var PREVIEW = !!window.__MC_PREVIEW;
     var KEY = PREVIEW ? 'mc_club_preview' : 'mc_club_v1';
 
@@ -30,8 +181,18 @@
         whatsapp: '',
         autoProgress: false,
         stageMinutes: [2, 5],
-        sound: true
+        manualTimes: false,
+        sound: true,
+        soundType: 'chime',
+        soundVolume: 0.7,
+        soundFile: '',
+        card: {
+            enabled: true, slots: 10, title: 'کارت باشگاه مشتریان', theme: 'coffee', stampMode: 'item',
+            qualifyAll: true, cats: [], prods: [],
+            reward: { type: 'any', cat: '', pk: '', maxPrice: 0 }
+        }
     };
+    var AUTO_MINUTES = [2, 5];
 
     var STEPS = [
         { k: 'pending',   i: '🧾', t: 'ثبت شد' },
@@ -88,7 +249,16 @@
         c.pointsPerAmount = Math.max(1, +c.pointsPerAmount || DEFAULTS.pointsPerAmount);
         c.taxPercent = Math.max(0, +c.taxPercent || 0);
         c.servicePercent = Math.max(0, +c.servicePercent || 0);
-        c.stageMinutes = Array.isArray(c.stageMinutes) && c.stageMinutes.length >= 2 ? c.stageMinutes.map(function (x) { return Math.max(0.1, +x || 1); }) : DEFAULTS.stageMinutes;
+        var sm = Array.isArray(s.stageMinutes) && s.stageMinutes.length >= 2 ? s.stageMinutes.map(function (x) { return Math.max(0.1, +x || 1); }) : AUTO_MINUTES;
+        c.stageMinutes = c.manualTimes ? sm : AUTO_MINUTES;
+        c.soundVolume = Math.min(1, Math.max(0, isNaN(+c.soundVolume) ? 0.7 : +c.soundVolume));
+        var k = Object.assign({}, DEFAULTS.card, s.card || {});
+        k.reward = Object.assign({}, DEFAULTS.card.reward, (s.card || {}).reward || {});
+        k.slots = Math.min(20, Math.max(4, parseInt(k.slots) || 10));
+        k.cats = Array.isArray(k.cats) ? k.cats : []; k.prods = Array.isArray(k.prods) ? k.prods : [];
+        k.enabled = k.enabled !== false; k.qualifyAll = k.qualifyAll !== false;
+        k.reward.maxPrice = Math.max(0, +k.reward.maxPrice || 0);
+        c.card = k;
         return c;
     }
     function brandName() { return (window.cafeBrand && window.cafeBrand.name) || 'کافه'; }
@@ -103,10 +273,13 @@
                 d.cart = Array.isArray(d.cart) ? d.cart : [];
                 d.seq = +d.seq || 0;
                 if (typeof d.sound !== 'boolean') d.sound = true;
+                d.cards = Array.isArray(d.cards) ? d.cards : [];
+                d.overflow = Array.isArray(d.overflow) ? d.overflow : [];
+                d.card = d.card || null;
                 return d;
             }
         } catch (e) { /* ignore */ }
-        return { profile: null, orders: [], cart: [], seq: 0, sound: true };
+        return { profile: null, orders: [], cart: [], seq: 0, sound: true, cards: [], card: null, overflow: [] };
     }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { /* ignore */ } }
 
@@ -151,24 +324,11 @@
     }
 
     /* ---------- صدا و نوتیفیکیشن ---------- */
-    var actx = null;
     function chime() {
-        if (!DB.sound || !cfg().sound) return;
-        try {
-            var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-            actx = actx || new AC(); if (actx.state === 'suspended') actx.resume();
-            var t0 = actx.currentTime, notes = [659.25, 783.99, 1046.5];
-            notes.forEach(function (f, i) {
-                var o = actx.createOscillator(), g = actx.createGain();
-                o.type = 'sine'; o.frequency.value = f;
-                g.gain.setValueAtTime(0.0001, t0 + i * 0.16);
-                g.gain.exponentialRampToValueAtTime(0.22, t0 + i * 0.16 + 0.03);
-                g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.16 + 0.55);
-                o.connect(g); g.connect(actx.destination);
-                o.start(t0 + i * 0.16); o.stop(t0 + i * 0.16 + 0.6);
-            });
-            if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
-        } catch (e) { /* ignore */ }
+        var c = cfg();
+        if (!DB.sound || !c.sound) return;
+        MCS.playSound(c.soundType, c.soundVolume, c.soundFile);
+        try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) { /* ignore */ }
     }
     function toastBox() {
         var b = $('#cl-toasts');
@@ -199,7 +359,7 @@
     function cartSub() { return DB.cart.reduce(function (a, i) { return a + i.qty * i.price; }, 0); }
     function addToCart(pk, label, price) {
         var ix = productIndex()[pk]; if (!ix) return;
-        var found = DB.cart.filter(function (i) { return i.pk === pk && i.label === label; })[0];
+        var found = DB.cart.filter(function (i) { return !i.free && i.pk === pk && i.label === label; })[0];
         if (found) found.qty++; else DB.cart.push({ pk: pk, name: ix.p.name, cat: ix.cat, label: label, price: price, qty: 1 });
         save(); renderFab();
         notify({ icon: '🛒', title: ix.p.name + (label ? ' (' + label + ')' : '') + ' به سبد اضافه شد', ttl: 2600, action: { label: 'مشاهدهٔ سبد', fn: openCart } });
@@ -240,6 +400,142 @@
         if (modals.length) closeModal(modals[modals.length - 1]);
         else if ($('#cl-panel.open')) closePanel();
     });
+
+    /* ---------- کارت باشگاه (مهر با لوگوی کافه) ---------- */
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
+    function newCard(n) {
+        var k = cfg().card;
+        return {
+            id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), n: n,
+            no: cfg().invoicePrefix + '-' + DB.profile.code + '-C' + pad2(n),
+            stamps: DB.overflow.splice(0, k.slots), redeeming: null, created: Date.now()
+        };
+    }
+    function ensureCard() {
+        if (!cfg().card.enabled || !DB.profile) return null;
+        if (!DB.card) { DB.card = newCard(DB.cards.length + 1); save(); }
+        return DB.card;
+    }
+    function qualifies(it) {
+        var k = cfg().card;
+        if (it.free) return false;
+        return k.qualifyAll || k.cats.indexOf(it.cat) >= 0 || k.prods.indexOf(it.pk) >= 0;
+    }
+    function rewardText() {
+        var r = cfg().card.reward;
+        if (r.type === 'product' && r.pk) return r.pk.split('|').slice(1).join('|') || 'محصول';
+        if (r.type === 'category' && r.cat) return 'محصول از دستهٔ ' + r.cat;
+        return 'محصول';
+    }
+    function rewardItems() {
+        var r = cfg().card.reward, out = [];
+        (window.menuData || []).forEach(function (cat) {
+            (cat.products || []).forEach(function (p) {
+                if (p.available === false) return;
+                var pk = cat.category + '|' + p.name;
+                if (r.type === 'product' && pk !== r.pk) return;
+                if (r.type === 'category' && cat.category !== r.cat) return;
+                var vs = variantsOf(p).sort(function (a, b) { return a.price - b.price; });
+                if (!vs.length) return;
+                if (r.maxPrice && vs[0].price > r.maxPrice) return;
+                out.push({ pk: pk, name: p.name, cat: cat.category, label: vs[0].label });
+            });
+        });
+        return out;
+    }
+    function stampHint() {
+        var k = cfg().card, what = k.qualifyAll ? 'هر محصول' : 'محصولات منتخب';
+        return k.stampMode === 'order' ? 'با تحویل هر سفارشِ حاوی ' + what + ' یک مهر با لوگوی کافه روی کارت حک می‌شود.'
+            : 'با تحویل هر عدد از ' + what + ' یک مهر با لوگوی کافه روی کارت حک می‌شود.';
+    }
+    function cardOpts(card, used) {
+        var k = cfg().card, pr = DB.profile || {};
+        var n = card.stamps ? card.stamps.length : (card.count || 0);
+        return {
+            theme: k.theme, title: k.title, brand: brandName(), logo: (window.cafeBrand || {}).logo || '',
+            name: pr.name || '', no: card.no, slots: k.slots, count: n,
+            rewardText: rewardText(), full: n >= k.slots, used: !!used
+        };
+    }
+    function awardStamps(o) {
+        var k = cfg().card; if (!k.enabled || o.stamped) return;
+        var card = ensureCard(); if (!card) return;
+        var units = [];
+        if (k.stampMode === 'order') { if (o.items.some(qualifies)) units.push({ ts: Date.now(), no: o.no, name: o.items.filter(qualifies)[0].name }); }
+        else o.items.forEach(function (it) { if (qualifies(it)) for (var i = 0; i < it.qty; i++) units.push({ ts: Date.now(), no: o.no, name: it.name }); });
+        o.stamped = true;
+        if (!units.length) return;
+        var wasFull = card.stamps.length >= k.slots;
+        units.forEach(function (u) { if (card.stamps.length < k.slots) card.stamps.push(u); else DB.overflow.push(u); });
+        if (!wasFull && card.stamps.length >= k.slots) {
+            notify({ icon: '🎴', kind: 'success', sound: true, ttl: 9000, title: 'کارت باشگاه شما کامل شد!', text: 'یک ' + esc(rewardText()) + ' رایگان دارید.', action: { label: 'استفاده از جایزه', fn: function () { openPanel('dash'); } } });
+        } else if (!wasFull) {
+            notify({ icon: '🎴', title: num(units.length) + ' مهر به کارت شما اضافه شد', text: num(k.slots - card.stamps.length) + ' مهر تا جایزه', ttl: 4500 });
+        }
+    }
+    function addFree(it) {
+        DB.cart = DB.cart.filter(function (x) { return !x.free; });
+        DB.cart.push({ pk: it.pk, name: it.name, cat: it.cat, label: it.label, price: 0, qty: 1, free: true, cardId: DB.card.id });
+        save(); renderFab();
+        if ($('#cl-panel.open')) closePanel();
+        notify({ icon: '🎁', title: it.name + ' رایگان به سبد اضافه شد', ttl: 3200, action: { label: 'مشاهدهٔ سبد', fn: openCart } });
+    }
+    function useReward() {
+        var card = ensureCard(), k = cfg().card;
+        if (!card || card.stamps.length < k.slots) return;
+        if (card.redeeming) { notify({ icon: '⏳', title: 'جایزهٔ این کارت در یک سفارشِ در جریان است', ttl: 3500 }); return; }
+        var items = rewardItems();
+        if (!items.length) { notify({ icon: '⚠️', title: 'محصول رایگان در حال حاضر موجود نیست', ttl: 3500 }); return; }
+        if (items.length === 1) { addFree(items[0]); return; }
+        var html = '<h3>🎁 محصول رایگان خود را انتخاب کنید</h3>', last = null;
+        items.forEach(function (it, i) {
+            if (it.cat !== last) { html += '<p class="cl-muted" style="margin:10px 0 4px">' + esc(it.cat) + '</p>'; last = it.cat; }
+            html += '<button type="button" class="cl-var" data-i="' + i + '"><span>' + esc(it.name) + (it.label ? ' <small>(' + esc(it.label) + ')</small>' : '') + '</span><b>🎁 رایگان</b></button>';
+        });
+        var m = modal('cl-variant', html);
+        $$('.cl-var', m).forEach(function (b) { b.onclick = function () { var it = items[+b.dataset.i]; closeModal(m); addFree(it); }; });
+    }
+    function finalizeCard(o) {
+        var card = DB.card; if (!card) return;
+        var f = o.items.filter(function (i) { return i.free; })[0];
+        var rec = { id: card.id, no: card.no, n: card.n, done: Date.now(), reward: f ? f.name : '', count: card.stamps.length, image: '' };
+        DB.cards.unshift(rec);
+        var opts = cardOpts(card, true);
+        DB.card = newCard(card.n + 1); save();
+        MCS.drawCard(opts, function (url) { rec.image = url; save(); if ($('#cl-panel.open')) renderPanel(); });
+        notify({ icon: '🎴', kind: 'success', sound: true, ttl: 9000, title: 'کارت شما تکمیل و ذخیره شد', text: 'تصویر کارت در پروفایل نگه‌داری می‌شود و کارت جدید فعال شد.', action: { label: 'مشاهدهٔ کارت‌ها', fn: function () { openPanel('profile'); } } });
+    }
+    function cardSection() {
+        var k = cfg().card; if (!k.enabled) return '';
+        var card = ensureCard();
+        if (!card) return '<section class="cl-card"><h3>🎴 ' + esc(k.title) + '</h3><p class="cl-muted">با تکمیل پروفایل، کارت اختصاصی شما به نام خودتان صادر می‌شود. ' + esc(stampHint()) + ' با ' + num(k.slots) + ' مهر، یک ' + esc(rewardText()) + ' رایگان می‌گیرید.</p><button type="button" class="cl-btn" data-go="profile">✏️ تکمیل پروفایل</button></section>';
+        var full = card.stamps.length >= k.slots, left = k.slots - card.stamps.length;
+        return '<section class="cl-card cl-cardsec"><div class="cl-row"><h3>🎴 ' + esc(k.title) + '</h3><small class="cl-muted">کارت شمارهٔ ' + num(card.n) + '</small></div>' +
+            '<div class="cl-cardbox"><img data-paint="active" alt="کارت باشگاه ' + esc((DB.profile || {}).name || '') + '"></div>' +
+            '<p class="cl-cardnote">' + (full ? (card.redeeming ? '⏳ جایزهٔ شما در یک سفارشِ در جریان است؛ پس از تحویل، کارت ذخیره و کارت جدید فعال می‌شود.' : '🎉 کارت شما کامل است! یک ' + esc(rewardText()) + ' رایگان دارید.') : num(left) + ' مهر دیگر تا یک ' + esc(rewardText()) + ' رایگان. ' + esc(stampHint())) + '</p>' +
+            '<div class="cl-acts">' + (full && !card.redeeming ? '<button type="button" class="cl-btn" data-act="usereward">🎁 استفاده از محصول رایگان</button>' : '') +
+            '<button type="button" class="cl-btn ghost" data-act="dlcard" data-id="active">⬇️ ذخیرهٔ تصویر کارت</button></div></section>';
+    }
+    function archiveSection() {
+        if (!DB.cards.length) return '';
+        return '<section class="cl-card"><h3>🗂 کارت‌های تکمیل‌شده</h3><div class="cl-archive">' + DB.cards.map(function (c) {
+            return '<figure><img ' + (c.image ? 'src="' + c.image + '"' : 'data-paint="arch:' + c.id + '"') + ' alt="کارت ' + num(c.n) + '"><figcaption>کارت ' + num(c.n) + ' • ' + fmtDate(c.done) + (c.reward ? '<br>🎁 ' + esc(c.reward) + ' رایگان' : '') +
+                '<button type="button" class="cl-link" data-act="dlcard" data-id="' + c.id + '">⬇️ ذخیره</button></figcaption></figure>';
+        }).join('') + '</div></section>';
+    }
+    function paintCards(body) {
+        $$('[data-paint]', body).forEach(function (img) {
+            var v = img.getAttribute('data-paint');
+            if (v === 'active') { if (DB.card) MCS.drawCard(cardOpts(DB.card, false), function (u) { img.src = u; }); }
+            else { var rec = DB.cards.filter(function (c) { return 'arch:' + c.id === v; })[0]; if (rec) MCS.drawCard(cardOpts(rec, true), function (u) { img.src = u; }); }
+        });
+    }
+    function downloadCard(id) {
+        var done = function (url, name) { var l = document.createElement('a'); l.href = url; l.download = 'card-' + name + '.png'; document.body.appendChild(l); l.click(); setTimeout(function () { l.remove(); }, 500); };
+        if (id === 'active') { if (DB.card) MCS.drawCard(cardOpts(DB.card, false), function (u) { done(u, DB.card.no); }); return; }
+        var rec = DB.cards.filter(function (c) { return c.id === id; })[0]; if (!rec) return;
+        if (rec.image) done(rec.image, rec.no); else MCS.drawCard(cardOpts(rec, true), function (u) { done(u, rec.no); });
+    }
 
     /* ---------- اینفوگرافیک ---------- */
     var uid = 0;
@@ -325,6 +621,7 @@
         else if (tab === 'orders') body.innerHTML = ordersView();
         else body.innerHTML = profileView();
         bindBody(body);
+        paintCards(body);
     }
 
     /* ---------- داشبورد ---------- */
@@ -341,6 +638,7 @@
             '<div class="cl-prog"><div class="cl-prog-l"><span>⭐ ' + num(s.pts) + ' امتیاز</span><span>' + (s.next ? num(s.next.min - s.pts) + ' امتیاز تا ' + esc(s.next.icon) + ' ' + esc(s.next.name) : 'بالاترین سطح 🏆') + '</span></div>' +
             '<div class="cl-bar"><i style="width:' + pct + '%"></i></div></div></section>';
 
+        h += cardSection();
         var cur = DB.orders.filter(function (o) { return OPEN.indexOf(o.status) >= 0; })[0];
         if (cur) {
             h += '<section class="cl-card cl-current"><div class="cl-current-top"><div>' + cupSvg(cur.status) + '</div><div class="cl-current-t"><small>سفارش جاری</small><h3>' + badge(cur.status) + '</h3>' +
@@ -406,7 +704,7 @@
         return '<div class="cl-invoice"><div class="cl-inv-head">' + logo + '<div><h3>' + esc(brandName()) + '</h3><small>فاکتور فروش</small></div><div class="cl-inv-no"><small>شمارهٔ فاکتور</small><b><bdi>' + esc(o.no) + '</bdi></b></div></div>' +
             '<div class="cl-inv-meta"><div><small>مشتری</small><b>' + esc(pr.name || '—') + '</b></div><div><small>تلفن</small><b dir="ltr">' + esc(pr.phone || '—') + '</b></div><div><small>تاریخ</small><b>' + fmtDate(o.ts) + '</b></div><div><small>نوع سفارش</small><b>' + esc(o.table ? 'سر میز ' + toFa(o.table) : 'بیرون‌بر / بدون میز') + '</b></div></div>' +
             '<table class="cl-inv-tbl"><thead><tr><th>#</th><th>شرح</th><th>تعداد</th><th>فی</th><th>مبلغ</th></tr></thead><tbody>' +
-            o.items.map(function (it, i) { return '<tr><td>' + num(i + 1) + '</td><td>' + esc(it.name) + (it.label ? ' <small>(' + esc(it.label) + ')</small>' : '') + '</td><td>' + num(it.qty) + '</td><td>' + toFa(fmt(it.price)) + '</td><td>' + toFa(fmt(it.price * it.qty)) + '</td></tr>'; }).join('') +
+            o.items.map(function (it, i) { return '<tr><td>' + num(i + 1) + '</td><td>' + (it.free ? '🎁 ' : '') + esc(it.name) + (it.label ? ' <small>(' + esc(it.label) + ')</small>' : '') + '</td><td>' + num(it.qty) + '</td><td>' + (it.free ? 'رایگان' : toFa(fmt(it.price))) + '</td><td>' + (it.free ? 'رایگان' : toFa(fmt(it.price * it.qty))) + '</td></tr>'; }).join('') +
             '</tbody></table><div class="cl-sum"><div><span>جمع اقلام</span><b>' + money(o.subtotal) + '</b></div>' +
             (o.discount ? '<div class="neg"><span>تخفیف سطح (' + num(o.discountPct) + '٪)</span><b>- ' + money(o.discount) + '</b></div>' : '') +
             (o.tax ? '<div><span>مالیات (' + num(o.taxPct) + '٪)</span><b>' + money(o.tax) + '</b></div>' : '') +
@@ -444,6 +742,7 @@
             '<label class="cl-f"><span>آدرس</span><textarea name="address" rows="2">' + esc(p.address || '') + '</textarea></label>' +
             '<label class="cl-f"><span>علاقه‌مندی‌ها / توضیحات</span><textarea name="note" rows="2" placeholder="مثلاً: قهوه بدون شکر">' + esc(p.note || '') + '</textarea></label>' +
             '<div class="cl-err" id="cl-perr"></div><button type="submit" class="cl-btn">💾 ذخیرهٔ اطلاعات</button></form>' +
+            archiveSection() +
             '<section class="cl-card"><h3>⚙️ تنظیمات و پشتیبان‌گیری</h3>' +
             '<label class="cl-sw"><input type="checkbox" id="cl-sound" ' + (DB.sound ? 'checked' : '') + '> صدای اعلان سفارش</label>' +
             '<p class="cl-muted">اطلاعات و سفارش‌های شما فقط روی همین دستگاه ذخیره می‌شود. برای انتقال به دستگاه دیگر از پشتیبان استفاده کنید.</p>' +
@@ -491,6 +790,7 @@
         var t = totals();
         body.innerHTML = '<h3>🛒 سبد خرید</h3>' +
             DB.cart.map(function (it, i) {
+                if (it.free) return '<div class="cl-line-item free"><div><b>🎁 ' + esc(it.name) + '</b>' + (it.label ? '<small> (' + esc(it.label) + ')</small>' : '') + '<em>رایگان — جایزهٔ کارت باشگاه</em></div><button type="button" class="cl-qty-x" data-del="' + i + '" aria-label="حذف">✕</button></div>';
                 return '<div class="cl-line-item"><div><b>' + esc(it.name) + '</b>' + (it.label ? '<small> (' + esc(it.label) + ')</small>' : '') + '<em>' + money(it.price) + '</em></div>' +
                     '<div class="cl-qty"><button type="button" data-q="-1" data-i="' + i + '" aria-label="کم">−</button><span>' + num(it.qty) + '</span><button type="button" data-q="1" data-i="' + i + '" aria-label="زیاد">＋</button></div></div>';
             }).join('') +
@@ -511,6 +811,7 @@
                 save(); renderFab(); renderCart();
             };
         });
+        $$('[data-del]', body).forEach(function (b) { b.onclick = function () { DB.cart.splice(+b.dataset.del, 1); save(); renderFab(); renderCart(); }; });
         var tbl = $('#cl-tbl', body);
         $$('input[name=otype]', body).forEach(function (r) { r.onchange = function () { tbl.style.display = r.value === 'table' ? '' : 'none'; }; });
         $('#cl-clear', body).onclick = function () { DB.cart = []; save(); renderFab(); closeModal(m); };
@@ -527,6 +828,15 @@
             renderPanel(); return;
         }
         if (!DB.cart.length) return;
+        var freeIt = DB.cart.filter(function (i) { return i.free; })[0];
+        if (freeIt) {
+            var cd = ensureCard();
+            if (!cd || cd.stamps.length < cfg().card.slots || cd.redeeming || cd.id !== freeIt.cardId) {
+                DB.cart = DB.cart.filter(function (i) { return !i.free; }); save(); renderFab(); renderCart();
+                notify({ icon: '⚠️', title: 'جایزهٔ کارت برای این سفارش معتبر نیست', text: 'محصول رایگان از سبد حذف شد.', ttl: 5000 });
+                return;
+            }
+        }
         var c = cfg(), t = totals();
         DB.seq++;
         var o = {
@@ -537,6 +847,7 @@
             tax: t.tax, taxPct: t.taxPct, service: t.svc, servicePct: t.svcPct, total: t.total,
             table: fa2en(extra.table || ''), note: extra.note
         };
+        if (freeIt) { o.freeCard = DB.card.id; DB.card.redeeming = o.id; }
         DB.orders.unshift(o); DB.cart = []; save();
         closeModal(cartModal); renderFab(); renderBtn();
         notify({
@@ -554,7 +865,7 @@
     function waText(o) {
         var l = ['*سفارش جدید - ' + brandName() + '*', 'فاکتور: ' + o.no, 'مشتری: ' + ((DB.profile || {}).name || ''), 'تلفن: ' + ((DB.profile || {}).phone || ''),
             o.table ? 'میز: ' + o.table : 'بیرون‌بر', ''];
-        o.items.forEach(function (i) { l.push('• ' + i.name + (i.label ? ' (' + i.label + ')' : '') + ' × ' + i.qty); });
+        o.items.forEach(function (i) { l.push('• ' + i.name + (i.label ? ' (' + i.label + ')' : '') + ' × ' + i.qty + (i.free ? ' (رایگان - جایزهٔ کارت)' : '')); });
         l.push('', 'مبلغ کل: ' + fmt(o.total) + ' تومان'); if (o.note) l.push('توضیحات: ' + o.note);
         return l.join('\n');
     }
@@ -602,6 +913,7 @@
         else if (a === 'again' && o) {
             var idx = productIndex(), n = 0;
             o.items.forEach(function (it) {
+                if (it.free) return;
                 var ix = idx[it.pk]; if (!ix || ix.p.available === false) return;
                 var vs = variantsOf(ix.p), v = vs.filter(function (x) { return x.label === it.label; })[0] || vs[0]; if (!v) return;
                 var f = DB.cart.filter(function (c2) { return c2.pk === it.pk && c2.label === v.label; })[0];
@@ -611,6 +923,8 @@
             save(); renderFab();
             if (n) { closePanel(); openCart(); } else notify({ icon: '⚠️', title: 'اقلام این سفارش در منوی فعلی موجود نیست', ttl: 3000 });
         }
+        else if (a === 'usereward') { useReward(); }
+        else if (a === 'dlcard') { downloadCard(id); }
         else if (a === 'export') {
             var blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
             var l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'club-backup.json'; document.body.appendChild(l); l.click();
@@ -619,12 +933,18 @@
         else if (a === 'import') { var fi = $('#cl-file'); if (fi) fi.click(); }
         else if (a === 'wipe') {
             if (confirm('همهٔ اطلاعات پروفایل و سفارش‌های این دستگاه پاک شود؟ این کار قابل بازگشت نیست.')) {
-                DB = { profile: null, orders: [], cart: [], seq: 0, sound: true }; save(); renderBtn(); renderFab(); renderPanel();
+                DB = { profile: null, orders: [], cart: [], seq: 0, sound: true, cards: [], card: null, overflow: [] }; save(); renderBtn(); renderFab(); renderPanel();
             }
         }
     }
     function setStatus(o, st, silent) {
-        o.status = st; o.statusTs = o.statusTs || {}; o.statusTs[st] = Date.now(); save(); renderBtn();
+        o.status = st; o.statusTs = o.statusTs || {}; o.statusTs[st] = Date.now();
+        if (st === 'canceled' && o.freeCard && DB.card && DB.card.redeeming === o.id) DB.card.redeeming = null;
+        if (st === 'done') {
+            awardStamps(o);
+            if (o.freeCard && DB.card && DB.card.redeeming === o.id) finalizeCard(o);
+        }
+        save(); renderBtn();
         if ($('#cl-panel.open')) renderPanel();
         if (silent) return;
         if (st === 'done') notify({ icon: '🎉', kind: 'success', title: 'نوش جان! سفارش تحویل شد', text: 'امتیاز سفارش به حساب شما اضافه شد.', ttl: 5000, sound: true });
