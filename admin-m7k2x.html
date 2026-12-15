@@ -1456,4 +1456,215 @@ $('#emBody').addEventListener('click', e => {
     else emPick(em);
   }
 });
-$('#emojiPicker').addEventListener('click', e => { if (e.targ
+$('#emojiPicker').addEventListener('click', e => { if (e.target.id === 'emojiPicker') closeEmoji(); });
+
+/* ===================== قالب‌های چیدمان ===================== */
+function tplThumb(t){
+  const imgCls = t.image === 'none' ? '' : '<i class="im ' + ({square:'sq',wide:'wide',tall:'tall',round:'round'}[t.image] || 'sq') + '"></i>';
+  const lines = '<div style="flex:1;min-width:0"><div class="ln"></div><div class="ln s"></div></div>';
+  const cols = parseInt(t.cols) || 0;
+  let n, style, tile;
+  if (t.base === 'grid') {
+    n = cols > 0 ? Math.min(cols, 4) : 2;
+    style = 'grid-template-columns:repeat(' + n + ',1fr)';
+    tile = () => '<div class="t col">' + (t.image === 'none' ? '' : '<i class="im ' + (t.image === 'wide' ? 'wide' : 'wide') + '" style="height:' + (t.image === 'tall' ? 18 : 10) + 'px"></i>') + '<div class="ln"></div><div class="ln s"></div></div>';
+    return '<div class="tpv" style="' + style + '">' + Array(n * 2).fill(0).map(tile).join('') + '</div>';
+  }
+  if (t.base === 'list') return '<div class="tpv">' + Array(3).fill('<div class="t">' + imgCls + lines + '</div>').join('') + '</div>';
+  if (t.base === 'large') return '<div class="tpv">' + Array(2).fill('<div class="t col">' + (t.image === 'none' ? '' : '<i class="im wide"></i>') + '<div class="ln"></div></div>').join('') + '</div>';
+  return '<div class="tpv">' + Array(4).fill('<div class="t" style="border:0;border-bottom:1px dotted #aaa;border-radius:0"><div class="ln" style="flex:1"></div><div class="ln s" style="width:16px;flex:0 0 16px"></div></div>').join('') + '</div>';
+}
+function renderLayoutTab(){
+  const L = S.layout, box = $('#layoutBox'); if (!box) return;
+  const visitorCount = L.templates.filter(t => t.visitor).length;
+  let h = '<div class="grid2" style="margin-bottom:12px"><div><label class="f">قالب پیش‌فرض منو</label><select onchange="S.layout.defaultId=this.value;changed();renderLayoutTab();renderCatEdit()">' +
+    L.templates.map(t => '<option value="' + esc(t.id) + '"' + (t.id === L.defaultId ? ' selected' : '') + '>' + esc((t.icon || '') + ' ' + t.name) + '</option>').join('') + '</select></div>' +
+    '<div><label class="f">انتخاب چیدمان توسط مشتری</label><label class="sw" style="padding:8px 0"><input type="checkbox" ' + (L.allowSwitch ? 'checked' : '') + ' onchange="S.layout.allowSwitch=this.checked;changed();renderLayoutTab()"> دکمه‌های تغییر چیدمان بالای منو نمایش داده شود</label>' +
+    (L.allowSwitch && visitorCount < 2 ? '<div class="hint" style="color:var(--danger)">برای نمایش دکمه‌ها حداقل دو قالب باید «قابل انتخاب برای مشتری» باشند.</div>' : '') + '</div></div>';
+  h += L.templates.map((t, i) => {
+    return '<div class="tpl' + (t.id === L.defaultId ? ' def' : '') + '"><div class="tpl-top">' + tplThumb(t) +
+      '<div class="tpl-fields">' +
+        '<div><label class="f">نام قالب</label><div class="row" style="flex-wrap:nowrap"><button type="button" class="cat-icon-btn" style="min-width:44px;height:38px;font-size:1.2rem" onclick="pickTplIcon(' + i + ')">' + (esc(t.icon) || '＋') + '</button><input type="text" value="' + esc(t.name) + '" onchange="TL(' + i + ',\'name\',this.value);renderLayoutTab();renderCatEdit()"></div></div>' +
+        '<div><label class="f">نوع چیدمان</label><select onchange="TL(' + i + ',\'base\',this.value);renderLayoutTab()">' + BASES.map(b => '<option value="' + b[0] + '"' + (t.base === b[0] ? ' selected' : '') + '>' + b[1] + '</option>').join('') + '</select></div>' +
+        '<div><label class="f">شکل تصویر</label><select onchange="TL(' + i + ',\'image\',this.value);renderLayoutTab()">' + IMGS.map(b => '<option value="' + b[0] + '"' + (t.image === b[0] ? ' selected' : '') + '>' + b[1] + '</option>').join('') + '</select></div>' +
+        '<div><label class="f">تعداد ستون در موبایل</label><select onchange="TL(' + i + ',\'cols\',+this.value);renderLayoutTab()">' + [[0,'خودکار'],[1,'۱ ستون'],[2,'۲ ستون'],[3,'۳ ستون'],[4,'۴ ستون']].map(b => '<option value="' + b[0] + '"' + ((parseInt(t.cols) || 0) === b[0] ? ' selected' : '') + '>' + b[1] + '</option>').join('') + '</select></div>' +
+      '</div></div>' +
+      '<div class="tpl-checks">' +
+        '<label><input type="checkbox" ' + (t.subtitle ? 'checked' : '') + ' onchange="TL(' + i + ',\'subtitle\',this.checked)"> نمایش توضیح محصول</label>' +
+        '<label><input type="checkbox" ' + (t.tags ? 'checked' : '') + ' onchange="TL(' + i + ',\'tags\',this.checked)"> نمایش برچسب‌ها</label>' +
+        '<label><input type="checkbox" ' + (t.flat ? 'checked' : '') + ' onchange="TL(' + i + ',\'flat\',this.checked)"> کارت تخت (بدون سایه)</label>' +
+        '<label><input type="checkbox" ' + (t.visitor ? 'checked' : '') + ' onchange="TL(' + i + ',\'visitor\',this.checked);renderLayoutTab()"> قابل انتخاب برای مشتری</label>' +
+      '</div>' +
+      '<div class="row" style="margin-top:8px">' +
+        (t.id === L.defaultId ? '<span class="chip" style="background:var(--petrol);color:#fff">قالب پیش‌فرض</span>' : '<button class="btn ghost sm" onclick="setDefaultTpl(' + i + ')">انتخاب به‌عنوان پیش‌فرض</button>') +
+        '<button class="btn ghost sm" onclick="applyTplToCat(' + i + ')">اعمال روی دستهٔ فعلی</button>' +
+        '<span class="sp"></span>' +
+        '<button class="btn ghost sm" onclick="moveTpl(' + i + ',-1)">▲</button><button class="btn ghost sm" onclick="moveTpl(' + i + ',1)">▼</button>' +
+        '<button class="btn ghost sm" onclick="dupTpl(' + i + ')">⧉ کپی</button>' +
+        '<button class="btn danger sm" onclick="delTpl(' + i + ')">🗑 حذف</button>' +
+      '</div></div>';
+  }).join('');
+  h += '<div class="row"><button class="btn primary" onclick="addTpl()">＋ قالب جدید</button><button class="btn ghost" onclick="addBuiltinTpls()">افزودن قالب‌های آماده</button><button class="btn ghost" onclick="resetTpls()">بازنشانی به پیش‌فرض</button></div>';
+  box.innerHTML = h;
+}
+function TL(i, k, v){ S.layout.templates[i][k] = v; changed(); }
+function pickTplIcon(i){ openEmoji(e => { TL(i, 'icon', e); renderLayoutTab(); }); }
+function setDefaultTpl(i){ S.layout.defaultId = S.layout.templates[i].id; changed(); renderLayoutTab(); renderCatEdit(); }
+function applyTplToCat(i){ const c = curC(); if (!c) { toast('ابتدا یک دسته انتخاب کنید'); return; } c.layout = S.layout.templates[i].id; changed(); renderCatEdit(); toast('روی دستهٔ «' + c.category + '» اعمال شد'); }
+function addTpl(){ S.layout.templates.push({ id: 't' + Date.now().toString(36), name: 'قالب جدید', icon: '▦', base: 'grid', cols: 0, image: 'square', subtitle: true, tags: true, flat: false, visitor: true }); changed(); renderLayoutTab(); }
+function dupTpl(i){ const t = clone(S.layout.templates[i]); t.id = 't' + Date.now().toString(36); t.name += ' (کپی)'; S.layout.templates.splice(i + 1, 0, t); changed(); renderLayoutTab(); }
+function moveTpl(i, d){ const a = S.layout.templates, j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; changed(); renderLayoutTab(); }
+function delTpl(i){
+  const L = S.layout; if (L.templates.length < 2) { toast('حداقل یک قالب باید بماند'); return; }
+  const t = L.templates[i]; if (!confirm('قالب «' + t.name + '» حذف شود؟ دسته‌هایی که از آن استفاده می‌کنند به قالب پیش‌فرض برمی‌گردند.')) return;
+  L.templates.splice(i, 1);
+  if (L.defaultId === t.id) L.defaultId = L.templates[0].id;
+  S.menu.forEach(c => { if (c.layout === t.id) c.layout = ''; });
+  changed(); renderLayoutTab(); renderCatEdit();
+}
+function addBuiltinTpls(){
+  const have = new Set(S.layout.templates.map(t => t.id)); let n = 0;
+  BUILTIN_TEMPLATES.forEach(t => { if (!have.has(t.id)) { S.layout.templates.push(clone(t)); n++; } });
+  changed(); renderLayoutTab(); toast(n ? n + ' قالب آماده اضافه شد' : 'همهٔ قالب‌های آماده موجودند');
+}
+function resetTpls(){
+  if (!confirm('همهٔ قالب‌ها به پنج قالب پیش‌فرض برگردند؟ قالب‌های ساخته‌شدهٔ شما حذف می‌شوند.')) return;
+  S.layout = defaultLayout(); S.menu.forEach(c => { c.layout = ''; }); changed(); renderLayoutTab(); renderCatEdit();
+}
+
+/* ===================== باشگاه مشتریان ===================== */
+function CL(k, v){ S.club[k] = v; changed(); }
+function renderClubTab(){
+  const box = $('#clubBox'); if (!box) return;
+  const c = S.club;
+  const chk = (k, label) => '<label class="sw" style="padding:6px 0"><input type="checkbox" ' + (c[k] ? 'checked' : '') + ' onchange="CL(\'' + k + '\',this.checked);renderClubTab()"> ' + label + '</label>';
+  let h = '<div class="banner" style="margin-top:0">ℹ️ اطلاعات و سفارش‌های مشتریان روی گوشی/دستگاه خودِ مشتری ذخیره می‌شود (سایت سرور ندارد). برای اینکه کافه سفارش‌ها را دریافت کند، شمارهٔ واتساپ را وارد کنید تا مشتری بتواند سفارش را برای کافه بفرستد.</div>';
+  h += chk('enabled', '<b>فعال‌سازی باشگاه مشتریان و سبد سفارش در منو</b>');
+  h += '<div class="grid2" style="margin-top:8px">' +
+    '<div><label class="f">عنوان باشگاه</label><input type="text" value="' + esc(c.name) + '" oninput="CL(\'name\',this.value)"></div>' +
+    '<div><label class="f">پیشوند شمارهٔ فاکتور (حروف انگلیسی، حداکثر ۶)</label><input type="text" class="ltr" value="' + esc(c.invoicePrefix) + '" maxlength="6" oninput="CL(\'invoicePrefix\',this.value.replace(/[^A-Za-z0-9]/g,\'\').toUpperCase())"></div>' +
+    '<div style="grid-column:1/-1"><label class="f">پیام خوش‌آمدگویی</label><input type="text" value="' + esc(c.welcome) + '" oninput="CL(\'welcome\',this.value)"></div>' +
+    '<div><label class="f">هر چند تومان خرید = ۱ امتیاز</label><input type="text" class="ltr" inputmode="numeric" value="' + esc(c.pointsPerAmount) + '" oninput="CL(\'pointsPerAmount\',parseInt(digits(this.value))||0)"></div>' +
+    '<div><label class="f">شمارهٔ واتساپ دریافت سفارش (اختیاری)</label><input type="text" class="ltr" inputmode="tel" placeholder="09121234567" value="' + esc(c.whatsapp) + '" oninput="CL(\'whatsapp\',this.value)"></div>' +
+    '<div><label class="f">مالیات (٪)</label><input type="text" class="ltr" inputmode="decimal" value="' + esc(c.taxPercent) + '" oninput="CL(\'taxPercent\',parseFloat(fa2en(this.value))||0)"></div>' +
+    '<div><label class="f">هزینهٔ خدمات (٪)</label><input type="text" class="ltr" inputmode="decimal" value="' + esc(c.servicePercent) + '" oninput="CL(\'servicePercent\',parseFloat(fa2en(this.value))||0)"></div>' +
+  '</div>';
+  h += '<div style="margin-top:6px">' + chk('askTable', 'پرسیدن شمارهٔ میز / انتخاب «سر میز یا بیرون‌بر» هنگام ثبت سفارش') + chk('sound', 'پخش صدای اعلان هنگام ثبت سفارش') + '</div>';
+  h += '<h2 class="sec">سطوح باشگاه</h2><p class="hint">مشتری با هر خرید تحویل‌شده امتیاز می‌گیرد و با رسیدن به حداقل امتیاز هر سطح، تخفیف دائمی همان سطح را دریافت می‌کند. سطح اول معمولاً از ۰ امتیاز شروع می‌شود.</p>';
+  h += c.levels.map((l, i) => '<div class="tpl" style="padding:10px"><div class="row" style="align-items:flex-end">' +
+    '<div><label class="f">آیکون</label><button type="button" class="cat-icon-btn" style="height:40px" onclick="pickLvlIcon(' + i + ')">' + (esc(l.icon) || '＋') + '</button></div>' +
+    '<div style="flex:1;min-width:120px"><label class="f">نام سطح</label><input type="text" value="' + esc(l.name) + '" oninput="LV(' + i + ',\'name\',this.value)"></div>' +
+    '<div style="width:110px"><label class="f">حداقل امتیاز</label><input type="text" class="ltr" inputmode="numeric" value="' + esc(l.min) + '" oninput="LV(' + i + ',\'min\',parseInt(digits(this.value))||0)"></div>' +
+    '<div style="width:100px"><label class="f">تخفیف (٪)</label><input type="text" class="ltr" inputmode="decimal" value="' + esc(l.discount) + '" oninput="LV(' + i + ',\'discount\',Math.min(100,parseFloat(fa2en(this.value))||0))"></div>' +
+    '<button class="btn danger sm" onclick="delLvl(' + i + ')">🗑</button></div></div>').join('');
+  h += '<div class="row"><button class="btn ghost sm" onclick="addLvl()">＋ سطح جدید</button></div>';
+  h += '<h2 class="sec">مراحل سفارش</h2>' + chk('autoProgress', 'پیشرفت خودکار مراحل بر اساس زمان (نمایشی)');
+  h += '<p class="hint">چون سایت سرور ندارد، وضعیت سفارش به‌صورت خودکار و فقط روی دستگاه مشتری با زمان‌سنج جلو می‌رود: «ثبت شد» ← «در حال آماده‌سازی» ← «آماده تحویل». مرحلهٔ آخر («تحویل شد») را مشتری با دکمهٔ «تحویل گرفتم» می‌زند. اگر خاموش باشد، مشتری فقط می‌تواند سفارش را لغو یا تحویل‌گرفته ثبت کند.</p>';
+  if (c.autoProgress) {
+    h += chk('manualTimes', 'تعیین دستی زمان مراحل توسط کافه');
+    if (c.manualTimes) h += '<div class="grid2"><div><label class="f">دقیقه تا «در حال آماده‌سازی»</label><input type="text" class="ltr" inputmode="decimal" value="' + esc(c.stageMinutes[0]) + '" oninput="SM(0,this.value)"></div><div><label class="f">دقیقه بعد تا «آماده تحویل»</label><input type="text" class="ltr" inputmode="decimal" value="' + esc(c.stageMinutes[1]) + '" oninput="SM(1,this.value)"></div></div>';
+    else h += '<p class="hint">حالت خودکار: «در حال آماده‌سازی» بعد از ۲ دقیقه و «آماده تحویل» ۵ دقیقه بعد از آن. برای وارد کردن زمان دلخواه، تیک «تعیین دستی» را بزنید.</p>';
+  }
+  h += clubSoundHtml() + clubCardHtml();
+  h += '<div class="row" style="margin-top:14px"><button class="btn ghost sm" onclick="if(!pvOn)pvToggle()">📱 باز کردن پیش‌نمایش زنده</button><button class="btn ghost sm" onclick="resetClub()">بازنشانی تنظیمات باشگاه</button></div>';
+  box.innerHTML = h;
+  renderCardProds(); cardPrev();
+}
+function clubSoundHtml(){
+  const c = S.club;
+  let h = '<h2 class="sec">🔔 صدای نوتیفیکیشن</h2><div class="grid2"><div><label class="f">نوع صدا</label><select onchange="CL(\'soundType\',this.value);renderClubTab()">' +
+    MCS.SOUND_LIST.map(x => '<option value="' + x[0] + '"' + (c.soundType === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></div>' +
+    '<div><label class="f">بلندی صدا: <b id="volv">' + Math.round(c.soundVolume * 100) + '٪</b></label><input type="range" min="0" max="100" value="' + Math.round(c.soundVolume * 100) + '" style="width:100%" oninput="CL(\'soundVolume\',this.value/100);document.getElementById(\'volv\').textContent=this.value+\'٪\'"></div></div>';
+  if (c.soundType === 'custom') h += '<div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="document.getElementById(\'sndIn\').click()">📤 انتخاب فایل صوتی (mp3 / wav / ogg، حداکثر ۴۰۰ کیلوبایت)</button><span class="hint">' + (c.soundFile ? esc(c.soundFile.split('/').pop()) : 'فایلی انتخاب نشده') + '</span><input type="file" id="sndIn" accept="audio/*" class="hide" onchange="onSoundFile(this)"></div>';
+  h += '<div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="testSound()">▶️ پخش نمونه</button></div>';
+  return h;
+}
+function testSound(){ MCS.playSound(S.club.soundType, S.club.soundVolume, imgSrc(S.club.soundFile)); }
+function onSoundFile(inp){
+  const f = inp.files[0]; inp.value = ''; if (!f) return;
+  if (f.size > 400 * 1024) { toast('حجم فایل صوتی بیشتر از ۴۰۰ کیلوبایت است'); return; }
+  const ext = (f.name.split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 4) || 'mp3';
+  const r = new FileReader();
+  r.onload = () => { const path = 'sounds/notify-' + Date.now().toString(36) + '.' + ext; pending[path] = { dataUrl: r.result, mime: f.type || 'audio/mpeg' }; S.club.soundFile = path; changed(); renderClubTab(); testSound(); };
+  r.readAsDataURL(f);
+}
+/* ----- کارت باشگاه ----- */
+let cardPF = '', cardPrevState = 'part', cardPrevT = null;
+function CD(k, v){ S.club.card[k] = v; changed(); }
+function CDR(k, v){ S.club.card.reward[k] = v; changed(); }
+function cardTog(arr, val, on){ const a = S.club.card[arr], i = a.indexOf(val); if (on && i < 0) a.push(val); if (!on && i >= 0) a.splice(i, 1); changed(); }
+function adminRewardText(){
+  const r = S.club.card.reward;
+  if (r.type === 'product' && r.pk) return r.pk.split('|').slice(1).join('|') || 'محصول';
+  if (r.type === 'category' && r.cat) return 'محصول از دستهٔ ' + r.cat;
+  return 'محصول';
+}
+function clubCardHtml(){
+  const k = S.club.card, cats = S.menu.map(c => c.category).filter(Boolean);
+  let h = '<h2 class="sec">🎴 کارت باشگاه (مهر با لوگوی کافه)</h2>';
+  h += '<label class="sw" style="padding:6px 0"><input type="checkbox" ' + (k.enabled ? 'checked' : '') + ' onchange="CD(\'enabled\',this.checked);renderClubTab()"> فعال‌سازی کارت اختصاصی برای هر مشتری</label>';
+  if (!k.enabled) return h;
+  h += '<p class="hint">برای هر مشتری یک کارت به نام خودش صادر می‌شود. با تحویل هر سفارش واجدشرایط، لوگوی کافه روی یک خانهٔ کارت حک می‌شود. وقتی همهٔ خانه‌ها پر شد، مشتری یک محصول رایگان می‌گیرد؛ پس از استفاده، کارت به‌صورت تصویر در پروفایلش ذخیره و کارت جدید فعال می‌شود.</p>';
+  h += '<div class="grid2"><div><label class="f">عنوان روی کارت</label><input type="text" value="' + esc(k.title) + '" oninput="CD(\'title\',this.value);cardPrev()"></div>' +
+    '<div><label class="f">تعداد خانه‌ها (۴ تا ۲۰)</label><input type="text" class="ltr" inputmode="numeric" value="' + esc(k.slots) + '" onchange="CD(\'slots\',Math.min(20,Math.max(4,parseInt(digits(this.value))||10)));renderClubTab()"></div>' +
+    '<div><label class="f">رنگ کارت</label><select onchange="CD(\'theme\',this.value);cardPrev()">' + Object.entries(MCS.THEMES).map(([id, t]) => '<option value="' + id + '"' + (k.theme === id ? ' selected' : '') + '>' + t.name + '</option>').join('') + '</select></div>' +
+    '<div><label class="f">قاعدهٔ زدن مهر</label><select onchange="CD(\'stampMode\',this.value);renderClubTab()"><option value="item"' + (k.stampMode === 'item' ? ' selected' : '') + '>به ازای هر عدد محصول مشمول</option><option value="order"' + (k.stampMode === 'order' ? ' selected' : '') + '>به ازای هر سفارش حاوی محصول مشمول</option></select></div></div>';
+  h += '<h3 style="margin:14px 0 6px;font-size:.95rem">سفارش چه محصولاتی مهر بخورد؟</h3>' +
+    '<select onchange="CD(\'qualifyAll\',this.value===\'all\');renderClubTab()"><option value="all"' + (k.qualifyAll ? ' selected' : '') + '>همهٔ محصولات منو</option><option value="pick"' + (!k.qualifyAll ? ' selected' : '') + '>فقط دسته‌ها و محصولات انتخاب‌شده</option></select>';
+  if (!k.qualifyAll) {
+    h += '<label class="f" style="margin-top:8px">دسته‌ها</label><div class="row">' + cats.map(n => '<label class="subchip" style="cursor:pointer;padding:4px 10px"><input type="checkbox" ' + (k.cats.includes(n) ? 'checked' : '') + ' data-v="' + esc(n) + '" onchange="cardTog(\'cats\',this.dataset.v,this.checked)"> ' + esc(n) + '</label>').join('') + '</div>' +
+      '<label class="f" style="margin-top:8px">محصولات مشخص (اختیاری)</label><input type="search" placeholder="🔍 جستجوی محصول…" value="' + esc(cardPF) + '" oninput="cardPF=this.value;renderCardProds()"><div id="cardProdList" style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:6px;margin-top:6px"></div>';
+  }
+  h += '<h3 style="margin:14px 0 6px;font-size:.95rem">جایزهٔ کارت کامل‌شده</h3><div class="grid2"><div><label class="f">نوع جایزه</label><select onchange="CDR(\'type\',this.value);renderClubTab()"><option value="any"' + (k.reward.type === 'any' ? ' selected' : '') + '>یک محصول دلخواه از کل منو (مشتری انتخاب می‌کند)</option><option value="category"' + (k.reward.type === 'category' ? ' selected' : '') + '>یک محصول از یک دستهٔ مشخص</option><option value="product"' + (k.reward.type === 'product' ? ' selected' : '') + '>یک محصول مشخص</option></select></div>';
+  if (k.reward.type === 'category') h += '<div><label class="f">دستهٔ جایزه</label><select onchange="CDR(\'cat\',this.value);cardPrev()"><option value="">— انتخاب کنید —</option>' + cats.map(n => '<option value="' + esc(n) + '"' + (k.reward.cat === n ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></div>';
+  if (k.reward.type === 'product') h += '<div><label class="f">محصول جایزه</label><select onchange="CDR(\'pk\',this.value);cardPrev()"><option value="">— انتخاب کنید —</option>' + S.menu.map(c => '<optgroup label="' + esc(c.category) + '">' + c.products.filter(p => p.name.trim()).map(p => { const pk = c.category + '|' + p.name; return '<option value="' + esc(pk) + '"' + (k.reward.pk === pk ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</optgroup>').join('') + '</select></div>';
+  if (k.reward.type !== 'product') h += '<div><label class="f">سقف قیمت محصول رایگان (تومان، ۰ = بدون سقف)</label><input type="text" class="ltr" inputmode="numeric" value="' + esc(k.reward.maxPrice) + '" oninput="CDR(\'maxPrice\',parseInt(digits(this.value))||0)"></div>';
+  h += '</div><p class="hint">اگر نام یک محصول یا دستهٔ انتخاب‌شده را بعداً در منو تغییر دهید، باید اینجا دوباره انتخابش کنید.</p>';
+  h += '<h3 style="margin:14px 0 6px;font-size:.95rem">پیش‌نمایش کارت</h3><div class="row" style="margin-bottom:8px"><select id="cardPrevSel" style="max-width:240px" onchange="cardPrevState=this.value;cardPrev()"><option value="part"' + (cardPrevState === 'part' ? ' selected' : '') + '>در حال پر شدن</option><option value="full"' + (cardPrevState === 'full' ? ' selected' : '') + '>کامل (جایزه‌دار)</option><option value="used"' + (cardPrevState === 'used' ? ' selected' : '') + '>استفاده‌شده</option></select></div><img id="cardPrev" alt="پیش‌نمایش کارت" style="width:100%;max-width:520px;border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.25);aspect-ratio:1000/630;background:var(--soft)">';
+  return h;
+}
+function renderCardProds(){
+  const box = $('#cardProdList'); if (!box) return;
+  const q = normalize(cardPF), k = S.club.card;
+  box.innerHTML = S.menu.map(c => {
+    const items = c.products.filter(p => p.name.trim() && (!q || normalize(p.name).includes(q)));
+    if (!items.length) return '';
+    return '<div class="hint" style="margin-top:4px">' + esc(c.category) + '</div>' + items.map(p => { const pk = c.category + '|' + p.name; return '<label class="sw" style="padding:2px 0"><input type="checkbox" ' + (k.prods.includes(pk) ? 'checked' : '') + ' data-v="' + esc(pk) + '" onchange="cardTog(\'prods\',this.dataset.v,this.checked)"> ' + esc(p.name) + '</label>'; }).join('');
+  }).join('') || '<div class="hint">محصولی یافت نشد.</div>';
+}
+function cardPrev(){
+  clearTimeout(cardPrevT);
+  cardPrevT = setTimeout(() => {
+    const img = $('#cardPrev'); if (!img) return;
+    const k = S.club.card, slots = k.slots;
+    const count = cardPrevState === 'part' ? Math.max(1, Math.round(slots * .6)) : slots;
+    MCS.drawCard({ theme: k.theme, title: k.title, brand: S.brand.name || 'کافه', logo: imgSrc(S.brand.logo), name: 'نام مشتری', no: S.club.invoicePrefix + '-ABCD-C01', slots, count, rewardText: adminRewardText(), full: count >= slots, used: cardPrevState === 'used' }, u => { img.src = u; });
+  }, 250);
+}
+function LV(i, k, v){ S.club.levels[i][k] = v; changed(); }
+function SM(i, v){ S.club.stageMinutes[i] = Math.max(0.1, parseFloat(fa2en(v)) || 1); changed(); }
+function pickLvlIcon(i){ openEmoji(e => { LV(i, 'icon', e); renderClubTab(); }); }
+function addLvl(){ const l = S.club.levels, mx = l.reduce((a, x) => Math.max(a, x.min), 0); l.push({ name: 'سطح جدید', icon: '🏅', min: mx + 100, discount: 0 }); changed(); renderClubTab(); }
+function delLvl(i){ if (S.club.levels.length < 2) { toast('حداقل یک سطح لازم است'); return; } S.club.levels.splice(i, 1); changed(); renderClubTab(); }
+function resetClub(){ if (!confirm('تنظیمات باشگاه به حالت پیش‌فرض برگردد؟')) return; S.club = defaultClub(); changed(); renderClubTab(); }
+
+/* ===================== ناوبری ===================== */
+function renderAll(){ renderMenuTab(); renderInfo(); renderBrand(); renderLayoutTab(); renderClubTab(); renderPubSummary(); schedulePreview(); }
+function goTab(t){
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  ['menu','info','brand','layout','club','publish','history','guide'].forEach(x => $('#t-' + x).classList.toggle('hide', x !== t));
+  if (t === 'publish') renderPubSummary();
+  if (t === 'history') loadHistory();
+  window.scrollTo({ top: 0 });
+}
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => goTab(b.dataset.t));
+function openIndex(){ window.open('index.html', '_blank'); }
+
+/* ===================== شروع ===================== */
+loadCfg();
+pvOn = localStorage.getItem('mx_pv') === '1' && window.innerWidth >= 1100;
+applyPv();
+boot();
+</script>
+</body>
+</html>
